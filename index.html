@@ -53,6 +53,11 @@
   .vprompt{font-weight:700;font-size:17px}
   .vheard{font-size:15px;opacity:.9;margin-top:4px;font-style:italic;min-height:1.3em}
   .vhint{font-size:13px;opacity:.8;margin-top:8px}
+  .vchips{display:none;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .vchips.on{display:flex}
+  .vchips button{flex:1;min-width:70px;border:2px solid #fff;background:transparent;color:#fff;border-radius:12px;padding:12px 8px;font-weight:800;font-size:17px}
+  .vchips button:active{background:#fff;color:var(--navy)}
+  .vchips button.stop{border-color:#ffb4ae;color:#ffd6d3}
   .vstop{margin-top:10px;width:100%;border:0;border-radius:12px;padding:12px;background:var(--red);color:#fff;font-weight:700;display:none}
   .warn{background:var(--amber-bg);color:#5a3500;border-radius:12px;padding:10px 12px;font-size:14px;margin-top:10px;display:none}
 
@@ -169,6 +174,7 @@
         <div class="vheard" id="vHeard"></div>
         <div class="vhint" id="vHint">Or tap "Say one thing" for a quick update, like "on duty now", "break twelve to twelve forty five" or "registration A B 1 2 C D E".</div>
       </div>
+      <div class="vchips" id="vChips"></div>
       <button class="vstop" id="vStop">Stop listening</button>
       <div class="warn" id="vWarn"></div>
     </div>
@@ -442,7 +448,7 @@ function cleanPlace(raw){let s=raw.trim().replace(/^(it's |its |at |in |the vehi
 
 /* ---------- speech engine ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let rec=null, guiding=false, stopFlag=false;
+let rec=null, guiding=false, stopFlag=false, speakFin=null, lastAlts=[], pendingAnswer=null, listenDone=null;
 function setPrompt(p,h){$('vPrompt').textContent=p;if(h!==undefined)$('vHeard').textContent=h;}
 function warn(msg){const w=$('vWarn');w.textContent=msg;w.style.display=msg?'block':'none';}
 if(!SR)warn('Voice input is not available in this browser. Open this page in Google Chrome on Android. You can still type, or use the mic on your keyboard.');
@@ -453,7 +459,7 @@ function speak(text){
     try{
       speechSynthesis.cancel();
       const u=new SpeechSynthesisUtterance(text);u.lang='en-GB';u.rate=1.05;
-      let done=false;const fin=()=>{if(!done){done=true;setTimeout(res,250);}};
+      let done=false;const fin=()=>{if(!done){done=true;speakFin=null;setTimeout(res,250);}};speakFin=fin;
       u.onend=fin;u.onerror=fin;setTimeout(fin,1500+text.length*75);
       speechSynthesis.speak(u);
     }catch(e){res();}
@@ -462,17 +468,37 @@ function speak(text){
 function listen(){
   return new Promise(res=>{
     if(!SR||stopFlag)return res(null);
-    let final='',settled=false;
+    lastAlts=[];
+    if(pendingAnswer){const a=pendingAnswer;pendingAnswer=null;lastAlts=[a];return res(a);} // tapped while the phone was still talking
+    let final='',settled=false,forced=null;
     const r=new SR();rec=r;
-    r.lang='en-GB';r.interimResults=true;r.maxAlternatives=1;r.continuous=false;
+    r.lang='en-GB';r.interimResults=true;r.maxAlternatives=3;r.continuous=false;
+    listenDone=w=>{forced=w;try{r.abort();}catch(e){}};
     $('guideBtn').classList.add('live');
-    r.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i][0].transcript;if(e.results[i].isFinal)final+=x;else interim+=x;}$('vHeard').textContent='"'+(final||interim).trim()+'"';};
+    r.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const res_=e.results[i],x=res_[0].transcript;
+      if(res_.isFinal){final+=x;lastAlts=[];for(let j=0;j<res_.length;j++)lastAlts.push(res_[j].transcript.trim());}else interim+=x;}
+      if(!forced)$('vHeard').textContent='"'+(final||interim).trim()+'"';};
     r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){warn('Microphone is blocked. In Chrome tap the padlock or settings icon by the address bar and allow the microphone for this page.');stopFlag=true;}};
-    r.onend=()=>{$('guideBtn').classList.remove('live');rec=null;if(!settled){settled=true;res(final.trim()||'');}};
+    r.onend=()=>{$('guideBtn').classList.remove('live');rec=null;listenDone=null;if(!settled){settled=true;if(forced)lastAlts=[forced];res(forced||final.trim()||'');}};
     try{r.start();}catch(e){settled=true;res(null);}
   });
 }
-async function ask(prompt,hint){
+function setChips(list){
+  const box=$('vChips');
+  box.innerHTML=(list||[]).filter(Boolean).map(c=>'<button type="button" data-a="'+c+'"'+(c==='Stop'?' class="stop"':'')+'>'+c+'</button>').join('');
+  const on=!!(list&&list.filter(Boolean).length);
+  box.classList.toggle('on',on);
+  if(on)$('vStop').style.display='none'; // the Stop tap button does the same job
+}
+function tapAnswer(word){
+  if(word==='Stop'){stopVoice();return;}
+  $('vHeard').textContent='Tapped: '+word;
+  const w=word.toLowerCase();
+  if(listenDone)listenDone(w);
+  else{pendingAnswer=w;try{speechSynthesis.cancel();}catch(e){}if(speakFin)speakFin();}
+}
+async function ask(prompt,hint,chips){
+  setChips(chips);
   for(let tries=0;tries<3;tries++){
     if(stopFlag)return null;
     setPrompt(tries?'Sorry, I didn\'t catch that. '+prompt:prompt,'');
@@ -484,10 +510,13 @@ async function ask(prompt,hint){
   }
   return '';
 }
-function stopVoice(){stopFlag=true;guiding=false;try{rec&&rec.abort();}catch(e){}try{speechSynthesis.cancel();}catch(e){}uiIdle();}
-function uiIdle(){$('vStop').style.display='none';$('guideLabel').textContent='Fill by voice';$('guideBtn').classList.remove('live');}
+function stopVoice(){stopFlag=true;guiding=false;pendingAnswer=null;if(speakFin)speakFin();try{rec&&rec.abort();}catch(e){}try{speechSynthesis.cancel();}catch(e){}uiIdle();}
+function uiIdle(){setChips(null);$('vStop').style.display='none';$('guideLabel').textContent='Fill by voice';$('guideBtn').classList.remove('live');}
 const isCmd=(h,re)=>re.test(' '+h.toLowerCase().trim()+' ');
-const SKIP=/\b(skip|next|pass|don't know|not yet)\b/, BACK=/\b(back|go back|previous)\b/, STOP=/\b(stop|cancel|finish|finished|exit|quit)\b/, KEEP=/\b(keep|same|yes|correct|that's right|that's it)\b/, NONE=/\b(no|none|nope|nothing|done|no more|that's all|no breaks)\b/;
+const SKIP=/\b(skip|next|pass|don't know|not yet)\b/, BACK=/\b(back|go back|previous)\b/, STOP=/\b(stop|cancel|exit|quit)\b/, KEEP=/\b(keep|same|yes|correct|that's right|that's it)\b/, NO_EXACT=/^(no|know|nah|nope|now|none|nothing|done|all done|finished|that's all|that is all|no more|no more breaks|no breaks|no break|no notes|no note|nothing to note|nothing to add|not today|no thanks|no thank you)( thanks| thank you)?$/;
+// "no" is short and easy to mishear, so check every version the phone heard, and accept the usual mishearings
+const isNo=h=>[h].concat(lastAlts).some(a=>NO_EXACT.test(String(a).toLowerCase().replace(/[.,!?]/g,'').replace(/\s+/g,' ').trim()));
+const fromAlts=fn=>{for(const a of lastAlts){const r=fn(a);if(r)return r;}return null;};
 
 /* ---------- guided flow ---------- */
 async function guide(){
@@ -498,44 +527,45 @@ async function guide(){
   const steps=[
     async()=>{
       const p=d.reg?'Registration is '+d.reg.split('').join(' ')+'. Say keep, or say the new one.':(prevReg()?'Same vehicle as before, '+prevReg().split('').join(' ')+'? Say keep, or say the registration.':'What is the vehicle registration?');
-      const h=await ask(p,'Letters and numbers, like "A B 1 2 C D E" or "alpha bravo one two charlie delta echo".');
+      const h=await ask(p,'Letters and numbers, like "A B 1 2 C D E" or "alpha bravo one two charlie delta echo".',[d.reg||prevReg()?'Keep':null,'Skip','Stop']);
       if(h==null)return 'stop';if(!h)return 'next';if(isCmd(h,STOP))return 'stop';if(isCmd(h,SKIP))return 'next';if(isCmd(h,BACK))return 'back';
       if(isCmd(h,KEEP)){if(!d.reg&&prevReg())d.reg=prevReg();commit();return 'next';}
       const r=parseReg(h);if(r){d.reg=r;commit();await speak('Got '+r.split('').join(' '));}return 'next';
     },
     async()=>{
       const pp=d.place||prevPlace();
-      const h=await ask(pp?'Based at '+pp+'. Say keep, or say the place.':'Where is the vehicle based?','Say the depot name or place.');
+      const h=await ask(pp?'Based at '+pp+'. Say keep, or say the place.':'Where is the vehicle based?','Say the depot name or place.',[pp?'Keep':null,'Skip','Stop']);
       if(h==null)return 'stop';if(!h)return 'next';if(isCmd(h,STOP))return 'stop';if(isCmd(h,SKIP))return 'next';if(isCmd(h,BACK))return 'back';
       if(isCmd(h,KEEP)){if(!d.place&&pp)d.place=pp;commit();return 'next';}
       d.place=cleanPlace(h);commit();await speak('Got '+d.place);return 'next';
     },
     async()=>{
-      const h=await ask(d.on?'On duty at '+d.on+'. Say keep, or say a new time.':'What time did you go on duty? Say now for the time right now.','Like "seven twenty six", "half past seven" or "now".');
+      const h=await ask(d.on?'On duty at '+d.on+'. Say keep, or say a new time.':'What time did you go on duty? Say now for the time right now.','Like "seven twenty six", "half past seven" or "now".',[d.on?'Keep':null,'Now','Skip','Stop']);
       if(h==null)return 'stop';if(!h)return 'next';if(isCmd(h,STOP))return 'stop';if(isCmd(h,SKIP))return 'next';if(isCmd(h,BACK))return 'back';if(isCmd(h,KEEP)&&d.on)return 'next';
-      const t=parseTime(h);if(t){d.on=t;commit();await speak('On duty '+t);}else await speak('I could not get a time from that, you can type it in.');return 'next';
+      const t=parseTime(h)||fromAlts(parseTime);if(t){d.on=t;commit();await speak('On duty '+t);}else await speak('I could not get a time from that, you can type it in.');return 'next';
     },
     async()=>{
       let first=true;
       while(!stopFlag){
-        const h=await ask(first?(d.breaks.length?'You have '+d.breaks.length+' break'+(d.breaks.length>1?'s':'')+' logged. Any more? Say the times, or say no.':'Tell me your first break, like twelve to twelve forty five. Or say no breaks.'):'Any other break? Say the times, or say done.','Like "twelve to twelve forty five" or "thirty minutes at one pm".');
+        const h=await ask(first?(d.breaks.length?'You have '+d.breaks.length+' break'+(d.breaks.length>1?'s':'')+' logged. Any more? Say the times, or say no.':'Tell me your first break, like twelve to twelve forty five. Or say no breaks.'):'Any other break? Say the times, or say done.','Like "twelve to twelve forty five" or "thirty minutes at one pm". Or tap No.',['No','Stop']);
         first=false;
-        if(h==null)return 'stop';if(!h)return 'next';if(isCmd(h,STOP))return 'stop';if(isCmd(h,BACK))return 'back';if(isCmd(h,SKIP)||isCmd(h,NONE)&&!/\d|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve/.test(h))return 'next';
-        const b=parseBreak(h);
+        if(h==null)return 'stop';if(!h)return 'next';if(isCmd(h,STOP))return 'stop';if(isCmd(h,BACK))return 'back';if(isCmd(h,SKIP))return 'next';
+        const b=parseBreak(h)||fromAlts(parseBreak);
         if(b){d.breaks.push(b);commit();await speak('Break '+b.s+' to '+b.e+', '+span(b.s,b.e)+' minutes.');}
+        else if(isNo(h))return 'next';
         else await speak('I did not get that break. Try saying it like twelve to twelve forty five.');
       }
       return 'stop';
     },
     async()=>{
-      const h=await ask(d.off?'Off duty at '+d.off+'. Say keep, or say a new time.':'What time did you go off duty? Say now, or say skip if you are still working.','Like "four forty one pm", "sixteen forty one" or "now".');
+      const h=await ask(d.off?'Off duty at '+d.off+'. Say keep, or say a new time.':'What time did you go off duty? Say now, or say skip if you are still working.','Like "four forty one pm", "sixteen forty one" or "now".',[d.off?'Keep':null,'Now','Skip','Stop']);
       if(h==null)return 'stop';if(!h)return 'next';if(isCmd(h,STOP))return 'stop';if(isCmd(h,SKIP))return 'next';if(isCmd(h,BACK))return 'back';if(isCmd(h,KEEP)&&d.off)return 'next';
-      let t=parseTime(h);if(t&&!/\bam\b|morning/.test(h.toLowerCase()))t=daytime(t,d.on);if(t){d.off=t;commit();await speak('Off duty '+t);}else await speak('I could not get a time from that, you can type it in.');return 'next';
+      let t=parseTime(h)||fromAlts(parseTime);if(t&&!/\bam\b|morning/.test(h.toLowerCase()))t=daytime(t,d.on);if(t){d.off=t;commit();await speak('Off duty '+t);}else await speak('I could not get a time from that, you can type it in.');return 'next';
     },
     async()=>{
-      const h=await ask('Anything to note, like a vehicle change, a delay or a correction? Or say no.','Say what happened, or "no".');
+      const h=await ask('Anything to note, like a vehicle change, a delay or a correction? Or say no.','Say what happened, or tap No.',['No','Stop']);
       if(h==null)return 'stop';if(!h)return 'next';if(isCmd(h,STOP))return 'stop';if(isCmd(h,BACK))return 'back';
-      if(isCmd(h,SKIP)||/^\s*(no|nope|none|nothing|no thanks|nothing to note)\s*\.?$/i.test(h))return 'next';
+      if(isCmd(h,SKIP)||isNo(h))return 'next';
       addNote(h);await speak('Noted.');return 'next';
     }
   ];
@@ -671,6 +701,7 @@ $('quick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 $('guideBtn').addEventListener('click',()=>{if(guiding)stopVoice();else guide();});
 $('cmdBtn').addEventListener('click',()=>{if(guiding)stopVoice();command();});
 $('vStop').addEventListener('click',stopVoice);
+$('vChips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)tapAnswer(b.dataset.a);});
 $('tabDay').addEventListener('click',()=>{$('tabDay').classList.add('on');$('tabWeek').classList.remove('on');$('viewDay').classList.remove('hide');$('viewWeek').classList.add('hide');});
 $('tabWeek').addEventListener('click',()=>{if(guiding)stopVoice();$('tabWeek').classList.add('on');$('tabDay').classList.remove('on');$('viewWeek').classList.remove('hide');$('viewDay').classList.add('hide');renderWeek();});
 
