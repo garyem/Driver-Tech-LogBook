@@ -114,7 +114,12 @@
   .past .pb{display:flex;gap:6px}
   .past button{border:0;border-radius:10px;padding:9px 12px;font-weight:700;background:#e7e9f1;color:var(--navy);font-size:14px}
   .switch{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;font-weight:600}
-  .switch input{width:24px;height:24px}
+  .tgl{position:relative;flex:none;width:108px;height:48px;border-radius:99px;border:2px solid var(--navy);background:#e7e9f1;color:var(--navy);font-weight:800;font-size:17px;padding:0;cursor:pointer}
+  .tgl .knob{position:absolute;top:5px;left:5px;width:34px;height:34px;border-radius:50%;background:#fff;border:2px solid var(--navy);transition:left .15s}
+  .tgl .txt{position:absolute;right:15px;top:50%;transform:translateY(-50%);letter-spacing:.5px}
+  .tgl.on{background:var(--green);border-color:var(--green);color:#fff}
+  .tgl.on .knob{left:65px;border-color:#fff}
+  .tgl.on .txt{right:auto;left:17px}
 
   /* Print copy of the paper sheet */
   #print{display:none}
@@ -256,7 +261,7 @@
   </section>
 </main>
 
-<footer>Medequip Driver Tech LogBook: voice trial version <b>v1.02</b><br><a href="Driver-Tech-LogBook-Quick-Reference.pdf" target="_blank" rel="noopener" style="color:inherit">Quick reference guide (PDF)</a><br>&copy; GaryM 2026<br><small style="font-size:11px;font-style:italic">GM Nov 2026</small></footer>
+<footer>Medequip Driver Tech LogBook: voice trial version <b>v1.03</b><br><a href="Driver-Tech-LogBook-Quick-Reference.pdf" target="_blank" rel="noopener" style="color:inherit">Quick reference guide (PDF)</a><br>&copy; GaryM 2026<br><small style="font-size:11px;font-style:italic">GM Nov 2026</small></footer>
 
 <!-- Setup modal -->
 <div class="modal" id="setupModal">
@@ -267,7 +272,7 @@
     <label class="f" for="sWeek">Week commencing (Monday)</label>
     <input type="date" id="sWeek">
     <p class="note" id="sWeekEnd"></p>
-    <label class="switch">Read questions out loud <input type="checkbox" id="sSpeak"></label>
+    <div class="switch"><span id="sSpeakLbl">Read questions out loud</span><button type="button" class="tgl" id="sSpeak" role="switch" aria-checked="true" aria-labelledby="sSpeakLbl"><span class="knob"></span><span class="txt">ON</span></button></div>
     <div class="btns" style="margin-top:14px">
       <button class="btn sec" id="sCancel">Close</button>
       <button class="btn" id="sSave">Save</button>
@@ -706,12 +711,14 @@ $('tabDay').addEventListener('click',()=>{$('tabDay').classList.add('on');$('tab
 $('tabWeek').addEventListener('click',()=>{if(guiding)stopVoice();$('tabWeek').classList.add('on');$('tabDay').classList.remove('on');$('viewWeek').classList.remove('hide');$('viewDay').classList.add('hide');renderWeek();});
 
 /* setup */
-function openSetup(){$('sName').value=state.driver;$('sWeek').value=state.weekStart;$('sSpeak').checked=!!state.speak;weekEndNote();$('setupModal').classList.add('open');}
+function setTgl(on){const b=$('sSpeak');b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on));b.querySelector('.txt').textContent=on?'ON':'OFF';}
+$('sSpeak').addEventListener('click',()=>setTgl(!$('sSpeak').classList.contains('on')));
+function openSetup(){$('sName').value=state.driver;$('sWeek').value=state.weekStart;setTgl(!!state.speak);weekEndNote();$('setupModal').classList.add('open');}
 function weekEndNote(){const v=$('sWeek').value;if(!v)return;const m=mondayOf(parseIso(v));$('sWeekEnd').textContent='Week: '+ukDate(m)+' to '+ukDate(addDays(m,6));}
 $('sWeek').addEventListener('change',weekEndNote);
 $('setupBtn').addEventListener('click',openSetup);
 $('sCancel').addEventListener('click',()=>$('setupModal').classList.remove('open'));
-$('sSave').addEventListener('click',()=>{state.driver=$('sName').value.trim();if($('sWeek').value)state.weekStart=iso(mondayOf(parseIso($('sWeek').value)));state.speak=$('sSpeak').checked;commit();$('setupModal').classList.remove('open');toast('Saved');});
+$('sSave').addEventListener('click',()=>{state.driver=$('sName').value.trim();if($('sWeek').value)state.weekStart=iso(mondayOf(parseIso($('sWeek').value)));state.speak=$('sSpeak').classList.contains('on');commit();$('setupModal').classList.remove('open');toast('Saved');});
 
 /* signature pad */
 const cv=$('pad');let ctx,drawing=false,dirty=false;
@@ -745,7 +752,7 @@ function buildPrint(w){
     '<div class="small">*Duty: if you work as a driver for a company, duty time is any working time. On and off duty is the time you started / ended in your company vehicle each day (this may be from your home address). If you are on call, complete your daily record after the on call activities have taken place.</div>'+
     '<div class="small"><b>Drivers must submit the hours\' log book to their employer up to 7 days from the log book\'s completion. Employers must check and approve the log book, including their signature and job position, keep the log copy and return the original to the driver before their next duty.</b></div>'+
     '<div class="checked"><div><b>Checked by</b><br><br>Print name:</div><div><br><br>Position:</div><div><br><br>Signature:</div></div>'+
-    '<div class="small">Produced from the voice trial version of the Medequip Driver Tech LogBook v1.02. &copy; GaryM 2026</div>';
+    '<div class="small">Produced from the voice trial version of the Medequip Driver Tech LogBook v1.03. &copy; GaryM 2026</div>';
 }
 let printWeek=null;
 function printPdf(w){printWeek=w||state;buildPrint(printWeek);setTimeout(()=>{window.print();},150);}
