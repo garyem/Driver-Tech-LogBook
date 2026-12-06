@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d2a5b">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Driver Tech LogBook</title>
+<style>
+  :root{
+    --navy:#1d2a5b; --navy2:#2c3c7a; --ink:#14171f; --muted:#5b6275;
+    --bg:#eef0f5; --card:#ffffff; --line:#d5d9e3; --green:#137a3e; --green-bg:#e3f4ea;
+    --amber:#a35a00; --amber-bg:#fff2dc; --red:#b3261e; --red-bg:#fde7e5; --accent:#6a2c91;
+    --r:14px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:17px;line-height:1.4}
+  button,input,textarea,select{font:inherit;color:inherit}
+  header.top{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;padding:12px 16px 10px;padding-top:max(12px,env(safe-area-inset-top))}
+  .top-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .top h1{font-size:19px;margin:0;font-weight:700;letter-spacing:.2px}
+  .top .sub{font-size:13px;opacity:.85;margin-top:2px}
+  .icon-btn{background:rgba(255,255,255,.14);border:0;color:#fff;border-radius:10px;padding:8px 12px;font-size:15px;font-weight:600}
+  .tabs{display:flex;gap:6px;margin-top:10px}
+  .tabs button{flex:1;border:0;border-radius:10px;padding:9px;background:rgba(255,255,255,.12);color:#fff;font-weight:600}
+  .tabs button.on{background:#fff;color:var(--navy)}
+  main{padding:12px 12px 40px;max-width:720px;margin:0 auto}
+  .card{background:var(--card);border-radius:var(--r);padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(20,23,31,.06)}
+  .days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:12px}
+  .days button{border:2px solid var(--line);background:#fff;border-radius:12px;padding:7px 0 6px;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:58px}
+  .days b{font-size:14px}
+  .days small{font-size:12px;color:var(--muted)}
+  .days .dot{width:8px;height:8px;border-radius:50%;background:transparent;margin-top:2px}
+  .days button.part .dot{background:#e0a030}
+  .days button.done .dot{background:var(--green)}
+  .days button.sel{border-color:var(--navy);background:var(--navy);color:#fff}
+  .days button.sel small{color:#dfe4f5}
+  .dayhead{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 10px}
+  .dayhead h2{margin:0;font-size:21px}
+  .pill{font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px}
+  .pill.empty{background:#eceef3;color:var(--muted)}
+  .pill.part{background:var(--amber-bg);color:var(--amber)}
+  .pill.done{background:var(--green-bg);color:var(--green)}
+
+  .voice{background:linear-gradient(160deg,var(--navy),var(--navy2));color:#fff}
+  .mic-row{display:flex;gap:10px;align-items:stretch}
+  .mic-big{flex:1;border:0;border-radius:16px;background:#fff;color:var(--navy);padding:16px 12px;font-size:19px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px;min-height:72px}
+  .mic-big svg{width:30px;height:30px;flex:none}
+  .mic-small{width:96px;border:2px solid rgba(255,255,255,.5);border-radius:16px;background:transparent;color:#fff;font-weight:700;font-size:14px;padding:8px}
+  .mic-big.live{background:#ffd6d3;color:var(--red);animation:pulse 1.2s infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,214,211,.7)}50%{box-shadow:0 0 0 10px rgba(255,214,211,0)}}
+  .vstatus{margin-top:12px;background:rgba(255,255,255,.1);border-radius:12px;padding:10px 12px;min-height:66px}
+  .vprompt{font-weight:700;font-size:17px}
+  .vheard{font-size:15px;opacity:.9;margin-top:4px;font-style:italic;min-height:1.3em}
+  .vhint{font-size:13px;opacity:.8;margin-top:8px}
+  .vstop{margin-top:10px;width:100%;border:0;border-radius:12px;padding:12px;background:var(--red);color:#fff;font-weight:700;display:none}
+  .warn{background:var(--amber-bg);color:#5a3500;border-radius:12px;padding:10px 12px;font-size:14px;margin-top:10px;display:none}
+
+  .quick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .quick button{border:2px solid var(--line);background:#fff;border-radius:14px;padding:14px 8px;font-weight:800;font-size:16px;min-height:64px;display:flex;flex-direction:column;align-items:center;gap:2px}
+  .quick button small{font-weight:500;color:var(--muted);font-size:12px}
+  .quick button.next{border-color:var(--green);background:var(--green-bg);color:var(--green)}
+  .quick button:disabled{opacity:.4}
+
+  label.f{display:block;font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin:12px 0 5px}
+  label.f:first-child{margin-top:0}
+  input[type=text],input[type=time],input[type=date],textarea{width:100%;border:2px solid var(--line);border-radius:12px;padding:12px;font-size:18px;background:#fff}
+  input:focus,textarea:focus{outline:none;border-color:var(--navy)}
+  input.reg{text-transform:uppercase;font-weight:700;letter-spacing:1px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .brk{display:grid;grid-template-columns:1fr auto 1fr auto;gap:6px;align-items:center;margin-bottom:8px}
+  .brk span{color:var(--muted);font-size:14px}
+  .brk input{padding:10px;font-size:17px}
+  .x{border:0;background:var(--red-bg);color:var(--red);border-radius:10px;width:40px;height:44px;font-weight:800;font-size:18px}
+  .ghost{border:2px dashed var(--line);background:transparent;border-radius:12px;padding:10px;width:100%;font-weight:700;color:var(--navy)}
+  .totals{display:flex;gap:10px;margin-top:12px}
+  .totals div{flex:1;background:#f4f5f9;border-radius:12px;padding:10px;text-align:center}
+  .totals b{display:block;font-size:20px}
+  .totals small{color:var(--muted);font-size:12px;text-transform:uppercase;font-weight:700}
+  .sigbox{border:2px solid var(--line);border-radius:12px;min-height:70px;display:flex;align-items:center;justify-content:center;background:#fafbfd;color:var(--muted);font-weight:600}
+  .sigbox img{max-height:66px;max-width:100%}
+  .btn{border:0;border-radius:12px;padding:13px 14px;font-weight:700;background:var(--navy);color:#fff;width:100%}
+  .btn.sec{background:#e7e9f1;color:var(--navy)}
+  .btn.danger{background:var(--red-bg);color:var(--red)}
+  .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+  table.wk{width:100%;border-collapse:collapse;font-size:14px}
+  table.wk th,table.wk td{border-bottom:1px solid var(--line);padding:8px 3px;text-align:left;vertical-align:top;white-space:nowrap}
+  table.wk{font-size:13px}
+  table.wk th{font-size:12px;color:var(--muted);text-transform:uppercase}
+  table.wk td.n{white-space:nowrap}
+  .tablewrap{overflow-x:auto}
+  .note{font-size:13px;color:var(--muted)}
+  .hide{display:none!important}
+
+  .modal{position:fixed;inset:0;background:rgba(10,14,30,.6);z-index:50;display:none;align-items:flex-end;justify-content:center}
+  .modal.open{display:flex}
+  .sheet{background:#fff;width:100%;max-width:720px;border-radius:18px 18px 0 0;padding:16px 16px max(16px,env(safe-area-inset-bottom))}
+  .sheet h3{margin:0 0 10px}
+  canvas#pad{width:100%;height:200px;border:2px solid var(--line);border-radius:12px;background:#fff;touch-action:none;display:block}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:99px;font-size:15px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center}
+  .toast.show{opacity:1}
+  footer{text-align:center;color:var(--muted);font-size:13px;padding:6px 0 26px}
+  .oldweek{width:100%;border:0;border-radius:var(--r);background:var(--amber-bg);color:#5a3500;font-weight:700;padding:12px 14px;margin-bottom:12px;text-align:left;font-size:15px}
+  .past{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+  .past:first-child{border-top:0}
+  .past b{display:block;font-size:15px}
+  .past small{color:var(--muted);font-size:13px}
+  .past .pb{display:flex;gap:6px}
+  .past button{border:0;border-radius:10px;padding:9px 12px;font-weight:700;background:#e7e9f1;color:var(--navy);font-size:14px}
+  .switch{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;font-weight:600}
+  .switch input{width:24px;height:24px}
+
+  /* Print copy of the paper sheet */
+  #print{display:none}
+  @media print{
+    @page{size:A4 landscape;margin:10mm}
+    body{background:#fff;font-size:10pt}
+    header.top,main,footer,.modal,.toast{display:none!important}
+    #print{display:block}
+    #print h1{font-size:14pt;margin:0 0 4px}
+    #print .meta{display:flex;justify-content:space-between;font-size:10pt;margin-bottom:6px}
+    #print table{width:100%;border-collapse:collapse}
+    #print th,#print td{border:1px solid #000;padding:4px;font-size:9pt;vertical-align:middle}
+    #print th{background:#eee}
+    #print td{height:15mm}
+    #print img{max-height:13mm;max-width:40mm}
+    #print .box{border:1px solid #000;padding:6px;margin-top:6px;min-height:14mm;font-size:9pt}
+    #print .small{font-size:7.5pt;margin-top:4px}
+    #print .checked{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:6px;border:1px solid #000;padding:8px;min-height:20mm;font-size:10pt}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-row">
+    <div>
+      <h1>Driver Tech LogBook</h1>
+      <div class="sub" id="weekLabel">GB Domestic Hours</div>
+    </div>
+    <button class="icon-btn" id="setupBtn">Setup</button>
+  </div>
+  <div class="tabs">
+    <button id="tabDay" class="on">Day</button>
+    <button id="tabWeek">Week</button>
+  </div>
+</header>
+
+<main>
+  <!-- DAY VIEW -->
+  <section id="viewDay">
+    <button class="oldweek hide" id="oldBanner"></button>
+    <div class="days" id="days"></div>
+
+    <div class="card voice">
+      <div class="mic-row">
+        <button class="mic-big" id="guideBtn" aria-label="Fill this day by voice">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
+          <span id="guideLabel">Fill by voice</span>
+        </button>
+        <button class="mic-small" id="cmdBtn">Say one thing</button>
+      </div>
+      <div class="vstatus">
+        <div class="vprompt" id="vPrompt">Tap the mic and I'll ask you each question.</div>
+        <div class="vheard" id="vHeard"></div>
+        <div class="vhint" id="vHint">Or tap "Say one thing" for a quick update, like "on duty now", "break twelve to twelve forty five" or "registration A B 1 2 C D E".</div>
+      </div>
+      <button class="vstop" id="vStop">Stop listening</button>
+      <div class="warn" id="vWarn"></div>
+    </div>
+
+    <div class="card">
+      <div class="quick" id="quick">
+        <button data-q="on">On duty<small>now</small></button>
+        <button data-q="bs">Start break<small>now</small></button>
+        <button data-q="be">End break<small>now</small></button>
+        <button data-q="off">Off duty<small>now</small></button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="dayhead"><h2 id="dayTitle">Monday</h2><span class="pill empty" id="dayPill">Not started</span></div>
+
+      <label class="f" for="fReg">Vehicle registration</label>
+      <input type="text" id="fReg" class="reg" placeholder="AB12 CDE" autocomplete="off">
+
+      <label class="f" for="fPlace">Place where vehicle based</label>
+      <input type="text" id="fPlace" placeholder="Depot name" autocomplete="off">
+
+      <div class="two">
+        <div><label class="f" for="fOn">Time on duty</label><input type="time" id="fOn"></div>
+        <div><label class="f" for="fOff">Time off duty</label><input type="time" id="fOff"></div>
+      </div>
+
+      <label class="f">Breaks</label>
+      <div id="breaks"></div>
+      <button class="ghost" id="addBreak">+ Add a break</button>
+
+      <div class="totals">
+        <div><b id="tBreak">0min</b><small>Break total</small></div>
+        <div><b id="tDuty">-</b><small>Duty time</small></div>
+        <div><b id="tWork">-</b><small>Less breaks</small></div>
+      </div>
+
+      <label class="f">Signature of driver</label>
+      <div class="sigbox" id="sigBox">Tap to sign</div>
+    </div>
+
+    <div class="card">
+      <label class="f" for="fExc">Exceptions / explanations (whole week)</label>
+      <textarea id="fExc" rows="3" placeholder="Vehicle change, unusual delay, late entry, correction..."></textarea>
+      <p class="note">Say "note" followed by what happened, and it gets added here.</p>
+    </div>
+  </section>
+
+  <!-- WEEK VIEW -->
+  <section id="viewWeek" class="hide">
+    <div class="card">
+      <div class="dayhead"><h2>This week</h2><span class="pill empty" id="weekPill"></span></div>
+      <div class="tablewrap">
+        <table class="wk">
+          <thead><tr><th>Day</th><th>Reg</th><th>On</th><th>Off</th><th>Breaks</th><th>Duty</th><th>Signed</th></tr></thead>
+          <tbody id="wkBody"></tbody>
+        </table>
+      </div>
+      <div class="totals">
+        <div><b id="wkDays">0</b><small>Days worked</small></div>
+        <div><b id="wkDuty">0h 00</b><small>Total duty</small></div>
+        <div><b id="wkWork">0h 00</b><small>Less breaks</small></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="btns">
+        <button class="btn" id="printBtn">Print / Save PDF</button>
+        <button class="btn" id="shareBtn">Share summary</button>
+        <button class="btn sec" id="csvBtn">Download CSV</button>
+        <button class="btn danger" id="newWeekBtn">Start new week</button>
+      </div>
+      <p class="note">Print gives you the same layout as the paper sheet, ready for your manager to check, sign and return. Drivers must submit the log book within 7 days of completing it.</p>
+    </div>
+    <div class="card">
+      <h2 style="margin:0 0 4px;font-size:19px">Past weeks</h2>
+      <p class="note" style="margin:0 0 10px">Your last 8 weeks are kept on this phone so you can save or send them again.</p>
+      <div id="pastList"></div>
+    </div>
+  </section>
+</main>
+
+<footer>Medequip Driver Tech LogBook: voice trial version<br>&copy; GaryM 2026<br><small style="font-size:11px;font-style:italic">GM Nov 2026</small></footer>
+
+<!-- Setup modal -->
+<div class="modal" id="setupModal">
+  <div class="sheet">
+    <h3>Setup</h3>
+    <label class="f" for="sName">Driver's name</label>
+    <input type="text" id="sName" placeholder="Your full name" autocomplete="name">
+    <label class="f" for="sWeek">Week commencing (Monday)</label>
+    <input type="date" id="sWeek">
+    <p class="note" id="sWeekEnd"></p>
+    <label class="switch">Read questions out loud <input type="checkbox" id="sSpeak"></label>
+    <div class="btns" style="margin-top:14px">
+      <button class="btn sec" id="sCancel">Close</button>
+      <button class="btn" id="sSave">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- New week modal -->
+<div class="modal" id="weekModal">
+  <div class="sheet">
+    <h3>It's a new week</h3>
+    <p id="wmText" style="margin:0 0 14px"></p>
+    <button class="btn" id="wmSave">1. Save last week as PDF</button>
+    <button class="btn" id="wmStart" style="margin-top:10px;background:var(--green)">2. Start this week</button>
+    <button class="btn sec" id="wmLater" style="margin-top:10px">Not now</button>
+  </div>
+</div>
+
+<!-- Signature modal -->
+<div class="modal" id="sigModal">
+  <div class="sheet">
+    <h3 id="sigTitle">Sign for Monday</h3>
+    <canvas id="pad"></canvas>
+    <div class="btns" style="margin-top:12px">
+      <button class="btn sec" id="sigClear">Clear</button>
+      <button class="btn" id="sigSave">Save signature</button>
+    </div>
+    <button class="btn sec" id="sigCancel" style="margin-top:10px">Cancel</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div id="print"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- constants & state ---------- */
+const KEYS=['mon','tue','wed','thu','fri','sat','sun'];
+const NAMES=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const STORE='medequipDriversLogbook_v1';
+const $=id=>document.getElementById(id);
+
+function blankDay(){return {reg:'',place:'',on:'',off:'',breaks:[],sig:''};}
+function mondayOf(d){const x=new Date(d);x.setHours(12,0,0,0);const wd=(x.getDay()+6)%7;x.setDate(x.getDate()-wd);return x;}
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function parseIso(s){const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d,12);}
+function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x;}
+function ukDate(d){return d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});}
+
+let state=load();
+function freshState(name){const s={driver:name||'',weekStart:iso(mondayOf(new Date())),days:{},exceptions:'',speak:true,savedAt:'',history:[]};KEYS.forEach(k=>s.days[k]=blankDay());return s;}
+function load(){
+  try{const raw=localStorage.getItem(STORE);if(raw){const s=JSON.parse(raw);KEYS.forEach(k=>{if(!s.days[k])s.days[k]=blankDay();});if(s.speak===undefined)s.speak=true;if(!Array.isArray(s.history))s.history=[];return s;}}catch(e){}
+  return freshState('');
+}
+function save(){
+  for(let i=0;i<9;i++){
+    try{localStorage.setItem(STORE,JSON.stringify(state));return;}
+    catch(e){if(state.history&&state.history.length)state.history.pop();else return;} // phone storage full: drop the oldest past week and retry
+  }
+}
+const thisMonday=()=>iso(mondayOf(new Date()));
+function hasEntries(w){return KEYS.some(k=>{const d=w.days[k];return d.on||d.off||d.reg||d.breaks.length||d.sig;})||!!(w.exceptions||'').trim();}
+function startNewWeek(){
+  const next=iso(addDays(parseIso(state.weekStart),7)), cur=thisMonday();
+  if(hasEntries(state)){
+    const arch={driver:state.driver,weekStart:state.weekStart,days:JSON.parse(JSON.stringify(state.days)),exceptions:state.exceptions,savedAt:state.savedAt};
+    state.history=[arch].concat(state.history.filter(h=>h.weekStart!==arch.weekStart)).slice(0,8);
+  }
+  const keep={driver:state.driver,speak:state.speak,history:state.history};
+  state=freshState(keep.driver);state.speak=keep.speak;state.history=keep.history;
+  state.weekStart=next>cur?next:cur;
+  const diff=Math.round((new Date().setHours(12,0,0,0)-parseIso(state.weekStart))/864e5);
+  sel=(diff>=0&&diff<7)?KEYS[diff]:'mon';
+  commit();
+}
+function markSaved(){state.savedAt=new Date().toISOString();save();}
+
+let sel=(function(){const ws=parseIso(state.weekStart);const diff=Math.round((new Date().setHours(12,0,0,0)-ws)/864e5);return (diff>=0&&diff<7)?KEYS[diff]:'mon';})();
+const day=()=>state.days[sel];
+
+/* ---------- time helpers ---------- */
+const pad2=n=>String(n).padStart(2,'0');
+function nowHM(){const d=new Date();return pad2(d.getHours())+':'+pad2(d.getMinutes());}
+function toMin(t){if(!t)return null;const [h,m]=t.split(':').map(Number);return h*60+m;}
+function span(a,b){const x=toMin(a),y=toMin(b);if(x==null||y==null)return null;let d=y-x;if(d<0)d+=1440;return d;}
+function breakMins(d){return d.breaks.reduce((s,b)=>s+(span(b.s,b.e)||0),0);}
+function fmtDur(m){if(m==null)return '-';return Math.floor(m/60)+'h '+pad2(m%60);}
+function fmtMin(m){return m>=60?fmtDur(m):m+'min';}
+function dayStatus(d){if(d.on&&d.off&&d.reg)return d.sig?'done':'part';if(d.on||d.off||d.reg||d.breaks.length)return 'part';return 'empty';}
+function openBreak(d){return d.breaks.find(b=>b.s&&!b.e);}
+
+/* ---------- speech parsing ---------- */
+const UNITS={zero:0,oh:0,nought:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19};
+const TENS={twenty:20,thirty:30,forty:40,fourty:40,fifty:50};
+function norm(t){return (' '+t+' ').toLowerCase().replace(/a\.m\./g,'am').replace(/p\.m\./g,'pm').replace(/o'clock|o clock/g,' oclock').replace(/([a-z])-([a-z])/g,'$1 $2').replace(/[,?!]/g,' ').replace(/\s+/g,' ');}
+function wordsToNums(t){
+  const tk=t.trim().split(' '),out=[];
+  for(let i=0;i<tk.length;i++){
+    const w=tk[i];
+    if(TENS[w]!=null){let n=TENS[w];const nx=tk[i+1];if(nx&&UNITS[nx]>0&&UNITS[nx]<10){n+=UNITS[nx];i++;}out.push(String(n));}
+    else if(UNITS[w]!=null)out.push(String(UNITS[w]));
+    else out.push(w);
+  }
+  return ' '+out.join(' ').replace(/\b(\d{1,2}) 0 (\d)\b/g,'$1 0$2')+' ';
+}
+function mk(h,m,t){
+  const pm=/\bpm\b|afternoon|evening|tonight/.test(t), am=/\bam\b|morning/.test(t);
+  if(pm&&h<12)h+=12; if(am&&h===12)h=0;
+  if(h>23||m>59||isNaN(h)||isNaN(m))return null;
+  return pad2(h)+':'+pad2(m);
+}
+function parseTime(raw){
+  let t=norm(raw);
+  if(/\b(now|right now|just now)\b/.test(t))return nowHM();
+  if(/\b(noon|midday)\b/.test(t))return '12:00';
+  if(/\bmidnight\b/.test(t))return '00:00';
+  t=wordsToNums(t);
+  let m;
+  if((m=t.match(/half past (\d{1,2})/)))return mk(+m[1],30,t);
+  if((m=t.match(/quarter past (\d{1,2})/)))return mk(+m[1],15,t);
+  if((m=t.match(/quarter to (\d{1,2})/)))return mk((+m[1]+23)%24,45,t);
+  if((m=t.match(/(\d{1,2}) (?:minutes? )?past (\d{1,2})/)))return mk(+m[2],+m[1],t);
+  if((m=t.match(/(\d{1,2}) minutes? to (\d{1,2})/)))return mk((+m[2]+23)%24,60-m[1],t);
+  if((m=t.match(/\b(\d{1,2})\s*[:.h]\s*(\d{2})\b/))||(m=t.match(/\b(\d{1,2}) (\d{2})\b/)))return mk(+m[1],+m[2],t);
+  if((m=t.match(/\b(\d{3,4})\b/))){const s=m[1].padStart(4,'0');return mk(+s.slice(0,2),+s.slice(2),t);}
+  if((m=t.match(/\b(\d{1,2})\b/)))return mk(+m[1],0,t);
+  return null;
+}
+function addMins(hm,n){const x=(toMin(hm)+n)%1440;return pad2(Math.floor(x/60))+':'+pad2(x%60);}
+function parseBreak(raw){
+  let t=wordsToNums(norm(raw).replace(/\bfrom\b/g,' ').replace(/\bbreak\b/g,' '));
+  // duration form: "45 minutes at 12", "half an hour at 1 pm"
+  let dur=null,m;
+  if(/half an hour|half hour|30 min/.test(t))dur=30;
+  else if(/\ban hour\b|1 hour/.test(t))dur=60;
+  else if((m=t.match(/(\d{1,3}) ?(?:minutes?|mins?)\b/)))dur=+m[1];
+  if(dur!=null&&(m=t.match(/\b(?:at|starting|started)\b(.*)$/))){const s=parseTime(m[1]);if(s)return {s,e:addMins(s,dur)};}
+  t=t.replace(/quarter to/g,'quarterTO');
+  const parts=t.split(/\s+(?:to|till|til|until|and)\s+|\s*[-–]\s*/).filter(p=>p.trim());
+  if(parts.length>=2){
+    const s=parseTime(parts[0].replace(/quarterTO/g,'quarter to'));
+    let e=parseTime(parts[1].replace(/quarterTO/g,'quarter to'));
+    if(s&&e){
+      const ref=day().on, hasAm=/\bam\b|morning/.test(t);
+      const s2=hasAm?s:daytime(s,ref);
+      let e2=hasAm?e:daytime(e,s2);
+      if(toMin(e2)<toMin(s2)&&toMin(e2)<720&&toMin(e2)+720>toMin(s2))e2=addMins(e2,720);
+      return {s:s2,e:e2};
+    }
+  }
+  return null;
+}
+// Read a vague hour as afternoon when it would otherwise fall before the reference time
+// e.g. on duty 07:30, then "four forty" means 16:40. Explicit 24h times (13:00+) are left alone.
+function daytime(hm,ref){
+  if(!hm)return hm;const m=toMin(hm);if(m>=720)return hm;
+  const r=ref?toMin(ref):420;
+  if(m<r&&m+720<1440&&(m<360||m+720>=r))return addMins(hm,720);
+  return hm;
+}
+const NATO={alpha:'A',alfa:'A',bravo:'B',charlie:'C',delta:'D',echo:'E',foxtrot:'F',golf:'G',hotel:'H',india:'I',juliet:'J',juliett:'J',kilo:'K',lima:'L',mike:'M',november:'N',oscar:'O',papa:'P',quebec:'Q',romeo:'R',sierra:'S',tango:'T',uniform:'U',victor:'V',whiskey:'W',whisky:'W',xray:'X',yankee:'Y',zulu:'Z'};
+const DIG={zero:'0',one:'1',two:'2',three:'3',four:'4',five:'5',six:'6',seven:'7',eight:'8',nine:'9'};
+function parseReg(raw){
+  let t=raw.toLowerCase().replace(/x-ray/g,'xray').replace(/\b(the|registration|reg|is|vehicle|van|plate|number|it's|its)\b/g,' ');
+  let out=t.split(/\s+/).map(w=>NATO[w]||DIG[w]||w).join('').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(out.length===7){ // current GB format: AA00 AAA
+    const a=out.split('');
+    [0,1,4,5,6].forEach(i=>{a[i]=a[i]==='0'?'O':a[i]==='1'?'I':a[i];});
+    [2,3].forEach(i=>{a[i]=a[i]==='O'?'0':a[i]==='I'?'1':a[i];});
+    out=a.slice(0,4).join('')+' '+a.slice(4).join('');
+  }
+  return out||null;
+}
+function cleanPlace(raw){let s=raw.trim().replace(/^(it's |its |at |in |the vehicle is based (at|in) |based (at|in) )/i,'');return s.replace(/\b\w/g,c=>c.toUpperCase());}
+
+/* ---------- speech engine ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null, guiding=false, stopFlag=false;
+function setPrompt(p,h){$('vPrompt').textContent=p;if(h!==undefined)$('vHeard').textContent=h;}
+function warn(msg){const w=$('vWarn');w.textContent=msg;w.style.display=msg?'block':'none';}
+if(!SR)warn('Voice input is not available in this browser. Open this page in Google Chrome on Android. You can still type, or use the mic on your keyboard.');
+
+function speak(text){
+  return new Promise(res=>{
+    if(!state.speak||!('speechSynthesis' in window)||stopFlag)return res();
+    try{
+      speechSynthesis.cancel();
+      const u=new SpeechSynthesisUtterance(text);u.lang='en-GB';u.rate=1.05;
+      let done=false;const fin=()=>{if(!done){done=true;setTimeout(res,250);}};
+      u.onend=fin;u.onerror=fin;setTimeout(fin,1500+text.length*75);
+      speechSynthesis.speak(u);
+    }catch(e){res();}
+  });
+}
+function listen(){
+  return new Promise(res=>{
+    if(!SR||stopFlag)return res(null);
+    let final='',settled=false;
+    const r=new SR();rec=r;
+    r.lang='en-GB';r.interimResults=true;r.maxAlternatives=1;r.continuous=false;
+    $('guideBtn').classList.add('live');
+    r.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i][0].transcript;if(e.results[i].isFinal)final+=x;else interim+=x;}$('vHeard').textContent='"'+(final||interim).trim()+'"';};
+    r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){warn('Microphone is blocked. In Chrome tap the padlock or settings icon by the address bar and allow the microphone for this page.');stopFlag=true;}};
+    r.onend=()=>{$('guideBtn').classList.remove('live');rec=null;if(!settled){settled=true;res(final.trim()||'');}};
+    try{r.start();}catch(e){settled=true;res(null);}
+  });
+}
+async function ask(prompt,hint){
+  for(let tries=0;tries<3;tries++){
+    if(stopFlag)return null;
+    setPrompt(tries?'Sorry, I didn\'t catch that. '+prompt:prompt,'');
+    $('vHint').textContent=hint||'Say "skip" to move on, "back" to go back, or "stop" to finish.';
+    await speak(tries?'Sorry, say that again. '+prompt:prompt);
+    const heard=await listen();
+    if(heard===null)return null;
+    if(heard)return heard;
+  }
+  return '';
+}
+function stopVoice(){stopFlag=true;guiding=false;try{rec&&rec.abort();}catch(e){}try{speechSynthesis.cancel();}catch(e){}uiIdle();}
+function uiIdle(){$('vStop').style.display='none';$('guideLabel').textContent='Fill by voice';$('guideBtn').classList.remove('live');}
+const isCmd=(h,re)=>re.test(' '+h.toLowerCase().trim()+' ');
+const SKIP=/\b(skip|next|pass|don't know|not yet)\b/, BACK=/\b(back|go back|previous)\b/, STOP=/\b(stop|cancel|finish|finished|exit|quit)\b/, KEEP=/\b(keep|same|yes|correct|that's right|that's it)\b/, NONE=/\b(no|none|nope|nothing|done|no more|that's all|no breaks)\b/;
+
+/* ---------- guided flow ---------- */
+async function guide(){
+  if(!SR){toast('Voice not supported in this browser');return;}
+  stopFlag=false;guiding=true;
+  $('vStop').style.display='block';$('guideLabel').textContent='Listening...';
+  const d=day(),name=NAMES[KEYS.indexOf(sel)];
+  const steps=[
+    async()=>{
+      const p=d.reg?'Registration is '+d.reg.split('').join(' ')+'. Say keep, or say the new one.':(prevReg()?'Same vehicle as before, '+prevReg().split('').join(' ')+'? Say keep, or say the registration.':'What is the vehicle registration?');
+      const h=await ask(p,'Letters and numbers, like "A B 1 2 C D E" or "alpha bravo one two charlie delta echo".');
+      if(h==null)return 'stop';if(!h)return 'next';if(isCmd(h,STOP))return 'stop';if(isCmd(h,SKIP))return 'next';if(isCmd(h,BACK))return 'back';
+      if(isCmd(h,KEEP)){if(!d.reg&&prevReg())d.reg=prevReg();commit();return 'next';}
+      const r=parseReg(h);if(r){d.reg=r;commit();await speak('Got '+r.split('').join(' '));}return 'next';
+    },
+    async()=>{
+      const pp=d.place||prevPlace();
+      const h=await ask(pp?'Based at '+pp+'. Say keep, or say the place.':'Where is the vehicle based?','Say the depot name or place.');
+      if(h==null)return 'stop';if(!h)return 'next';if(isCmd(h,STOP))return 'stop';if(isCmd(h,SKIP))return 'next';if(isCmd(h,BACK))return 'back';
+      if(isCmd(h,KEEP)){if(!d.place&&pp)d.place=pp;commit();return 'next';}
+      d.place=cleanPlace(h);commit();await speak('Got '+d.place);return 'next';
+    },
+    async()=>{
+      const h=await ask(d.on?'On duty at '+d.on+'. Say keep, or say a new time.':'What time did you go on duty? Say now for the time right now.','Like "seven twenty six", "half past seven" or "now".');
+      if(h==null)return 'stop';if(!h)return 'next';if(isCmd(h,STOP))return 'stop';if(isCmd(h,SKIP))return 'next';if(isCmd(h,BACK))return 'back';if(isCmd(h,KEEP)&&d.on)return 'next';
+      const t=parseTime(h);if(t){d.on=t;commit();await speak('On duty '+t);}else await speak('I could not get a time from that, you can type it in.');return 'next';
+    },
+    async()=>{
+      let first=true;
+      while(!stopFlag){
+        const h=await ask(first?(d.breaks.length?'You have '+d.breaks.length+' break'+(d.breaks.length>1?'s':'')+' logged. Any more? Say the times, or say no.':'Tell me your first break, like twelve to twelve forty five. Or say no breaks.'):'Any other break? Say the times, or say done.','Like "twelve to twelve forty five" or "thirty minutes at one pm".');
+        first=false;
+        if(h==null)return 'stop';if(!h)return 'next';if(isCmd(h,STOP))return 'stop';if(isCmd(h,BACK))return 'back';if(isCmd(h,SKIP)||isCmd(h,NONE)&&!/\d|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve/.test(h))return 'next';
+        const b=parseBreak(h);
+        if(b){d.breaks.push(b);commit();await speak('Break '+b.s+' to '+b.e+', '+span(b.s,b.e)+' minutes.');}
+        else await speak('I did not get that break. Try saying it like twelve to twelve forty five.');
+      }
+      return 'stop';
+    },
+    async()=>{
+      const h=await ask(d.off?'Off duty at '+d.off+'. Say keep, or say a new time.':'What time did you go off duty? Say now, or say skip if you are still working.','Like "four forty one pm", "sixteen forty one" or "now".');
+      if(h==null)return 'stop';if(!h)return 'next';if(isCmd(h,STOP))return 'stop';if(isCmd(h,SKIP))return 'next';if(isCmd(h,BACK))return 'back';if(isCmd(h,KEEP)&&d.off)return 'next';
+      let t=parseTime(h);if(t&&!/\bam\b|morning/.test(h.toLowerCase()))t=daytime(t,d.on);if(t){d.off=t;commit();await speak('Off duty '+t);}else await speak('I could not get a time from that, you can type it in.');return 'next';
+    },
+    async()=>{
+      const h=await ask('Anything to note, like a vehicle change, a delay or a correction? Or say no.','Say what happened, or "no".');
+      if(h==null)return 'stop';if(!h)return 'next';if(isCmd(h,STOP))return 'stop';if(isCmd(h,BACK))return 'back';
+      if(isCmd(h,SKIP)||/^\s*(no|nope|none|nothing|no thanks|nothing to note)\s*\.?$/i.test(h))return 'next';
+      addNote(h);await speak('Noted.');return 'next';
+    }
+  ];
+  let i=0;
+  await speak(name+'.');
+  while(i<steps.length&&!stopFlag){
+    const r=await steps[i]();
+    if(r==='stop')break;
+    i=r==='back'?Math.max(0,i-1):i+1;
+  }
+  if(!stopFlag){
+    const dd=day(),dt=span(dd.on,dd.off);
+    let msg=name+' saved.';
+    if(dd.on)msg+=' On duty '+dd.on+'.';
+    if(dd.off)msg+=' Off duty '+dd.off+'.';
+    if(dd.breaks.length)msg+=' Breaks '+breakMins(dd)+' minutes.';
+    if(dt!=null)msg+=' Duty time '+Math.floor(dt/60)+' hours '+(dt%60)+' minutes.';
+    if(!dd.sig&&dd.on&&dd.off)msg+=' Remember to sign.';
+    setPrompt(msg,'');$('vHint').textContent='Check the details below. Tap any box to change it.';
+    stopFlag=false;await speak(msg);
+  }else setPrompt('Stopped. Everything you said so far is saved.','');
+  guiding=false;stopFlag=false;uiIdle();
+}
+
+/* ---------- single command ---------- */
+async function command(){
+  if(!SR){toast('Voice not supported in this browser');return;}
+  stopFlag=false;$('vStop').style.display='block';
+  setPrompt('Go ahead...','');
+  $('vHint').textContent='e.g. "on duty now", "start break", "end break", "off duty sixteen forty", "registration A B 1 2 C D E", "based at Rotherham", "note delayed by traffic".';
+  const h=await listen();uiIdle();
+  if(!h){setPrompt('Didn\'t hear anything. Tap to try again.');return;}
+  const res=runCommand(h);
+  setPrompt(res,'"'+h+'"');speak(res);
+}
+function runCommand(h){
+  const d=day(),l=' '+h.toLowerCase()+' ';
+  let m;
+  if((m=l.match(/\b(?:note|exception|explanation)\b(.*)$/))){addNote(m[1].trim()||h);return 'Added to exceptions.';}
+  if(/\b(start|starting|started|on|begin|taking|take)\b.{0,8}\bbreak\b|\bbreak (?:start|now)\b/.test(l)&&!/\bto\b|\btill\b|\buntil\b/.test(l)){
+    if(!d.on){d.on=nowHM();}
+    const t=parseTime(l.replace(/.*break/,''))||nowHM();d.breaks.push({s:t,e:''});commit();return 'Break started at '+t+'.';}
+  if(/\b(end|ended|finish|finished|back from|off|stop|stopped)\b.{0,8}\bbreak\b|\bbreak (?:over|done|finished|ended)\b/.test(l)){
+    const ob=openBreak(d);const t=parseTime(l.replace(/.*break/,''))||nowHM();
+    if(!ob)return 'No open break to end. Say "break" with the start and end times instead.';
+    ob.e=t;commit();return 'Break ended at '+t+'. That was '+span(ob.s,ob.e)+' minutes.';}
+  if(/\bbreak\b/.test(l)){const b=parseBreak(l);if(b){d.breaks.push(b);commit();return 'Break '+b.s+' to '+b.e+' added.';}}
+  if(/\b(off duty|finish(?:ed)?(?: work| duty| shift)?|clock(?:ed)? off|sign(?:ed)? off|end(?:ed)? (?:duty|shift|work)|done for the day)\b/.test(l)){
+    let t=parseTime(l.replace(/.*?(off duty|finish(ed)?|clock(ed)? off|sign(ed)? off|end(ed)? (duty|shift|work)|done for the day)/,''));
+    t=t?(/\bam\b|morning/.test(l)?t:daytime(t,d.on)):nowHM();
+    const ob=openBreak(d);if(ob)ob.e=t;d.off=t;commit();return 'Off duty at '+t+'.';}
+  if(/\b(on duty|start(?:ed|ing)? (?:duty|work|shift)|clock(?:ed)? on|sign(?:ed)? on)\b/.test(l)){
+    const t=parseTime(l.replace(/.*?(on duty|start(ed|ing)? (duty|work|shift)|clock(ed)? on|sign(ed)? on)/,''))||nowHM();
+    if(!d.reg&&prevReg())d.reg=prevReg();if(!d.place&&prevPlace())d.place=prevPlace();
+    d.on=t;commit();return 'On duty at '+t+'.';}
+  if((m=l.match(/\b(?:registration|reg|vehicle|van|plate)\b(.*)$/))){const r=parseReg(m[1]);if(r){d.reg=r;commit();return 'Registration '+r+'.';}}
+  if((m=l.match(/\b(?:based at|based in|depot is|depot|place is|place)\b(.*)$/))){const p=cleanPlace(m[1]);if(p){d.place=p;commit();return 'Based at '+p+'.';}}
+  return 'Sorry, I didn\'t understand that. Try "on duty now" or "start break".';
+}
+function addNote(text){
+  const t=text.trim();if(!t)return;
+  const line=NAMES[KEYS.indexOf(sel)].slice(0,3)+': '+t.charAt(0).toUpperCase()+t.slice(1);
+  state.exceptions=(state.exceptions?state.exceptions.trim()+'\n':'')+line;commit();
+}
+function prevReg(){const i=KEYS.indexOf(sel);for(let j=i-1;j>=0;j--)if(state.days[KEYS[j]].reg)return state.days[KEYS[j]].reg;return '';}
+function prevPlace(){const i=KEYS.indexOf(sel);for(let j=i-1;j>=0;j--)if(state.days[KEYS[j]].place)return state.days[KEYS[j]].place;return '';}
+
+/* ---------- rendering ---------- */
+function commit(){KEYS.forEach(k=>state.days[k].breaks.sort((a,b)=>(a.s?toMin(a.s):9999)-(b.s?toMin(b.s):9999)));save();render();}
+function render(){
+  const ws=parseIso(state.weekStart);
+  $('weekLabel').textContent=(state.driver?state.driver+' | ':'')+'w/c '+ukDate(ws);
+  // day strip
+  $('days').innerHTML=KEYS.map((k,i)=>{const st=dayStatus(state.days[k]);const dt=addDays(ws,i);
+    return '<button data-k="'+k+'" class="'+(k===sel?'sel ':'')+st+'"><b>'+NAMES[i].slice(0,3)+'</b><small>'+dt.getDate()+'</small><span class="dot"></span></button>';}).join('');
+  const d=day(),i=KEYS.indexOf(sel);
+  $('dayTitle').textContent=NAMES[i]+' '+addDays(ws,i).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  const st=dayStatus(d);const pill=$('dayPill');pill.className='pill '+st;
+  pill.textContent=st==='done'?'Complete':st==='part'?(d.on&&d.off&&d.reg?'Needs signature':'In progress'):'Not started';
+  setVal('fReg',d.reg);setVal('fPlace',d.place);setVal('fOn',d.on);setVal('fOff',d.off);setVal('fExc',state.exceptions);
+  $('breaks').innerHTML=d.breaks.map((b,j)=>'<div class="brk"><input type="time" data-b="'+j+'" data-f="s" value="'+b.s+'"><span>to</span><input type="time" data-b="'+j+'" data-f="e" value="'+(b.e||'')+'"><button class="x" data-del="'+j+'" aria-label="Remove break">&times;</button></div>').join('');
+  const bm=breakMins(d),dt=span(d.on,d.off);
+  $('tBreak').textContent=fmtMin(bm);$('tDuty').textContent=fmtDur(dt);$('tWork').textContent=dt==null?'-':fmtDur(Math.max(0,dt-bm));
+  $('sigBox').innerHTML=d.sig?'<img alt="Signature" src="'+d.sig+'">':'Tap to sign';
+  // quick buttons
+  const ob=openBreak(d),q=$('quick').children;
+  q[0].disabled=false;q[1].disabled=!!ob||!!d.off;q[2].disabled=!ob;q[3].disabled=false;
+  [...q].forEach(b=>b.classList.remove('next'));
+  if(!d.on)q[0].classList.add('next');else if(ob)q[2].classList.add('next');else if(!d.off)q[3].classList.add('next');
+  q[0].querySelector('small').textContent=d.on?'set '+d.on:'now';
+  q[3].querySelector('small').textContent=d.off?'set '+d.off:'now';
+  const ob2=$('oldBanner');
+  if(state.weekStart<thisMonday()){ob2.classList.remove('hide');ob2.textContent='This is last week\'s sheet (w/c '+ukDate(ws)+'). Tap here to save it and start this week.';}
+  else ob2.classList.add('hide');
+  renderWeek();
+}
+function weekTotals(w){let tot=0,n=0;KEYS.forEach(k=>{const dt=span(w.days[k].on,w.days[k].off);if(dt!=null){tot+=dt;n++;}});return {tot,n};}
+function renderPast(){
+  const h=state.history||[];
+  $('pastList').innerHTML=h.length?h.map((w,i)=>{const t=weekTotals(w);return '<div class="past"><div><b>w/c '+ukDate(parseIso(w.weekStart))+'</b><small>'+t.n+' day'+(t.n===1?'':'s')+', '+fmtDur(t.tot)+' duty'+(w.savedAt?', saved':', <span style="color:var(--red)">not saved</span>')+'</small></div><div class="pb"><button data-pdf="'+i+'">PDF</button><button data-share="'+i+'">Share</button></div></div>';}).join(''):'<p class="note" style="margin:0">None yet. When you start a new week, the old one appears here.</p>';
+}
+function setVal(id,v){const el=$(id);if(document.activeElement!==el)el.value=v||'';}
+function renderWeek(){
+  const ws=parseIso(state.weekStart);let tot=0,work=0,n=0,done=0;
+  $('wkBody').innerHTML=KEYS.map((k,i)=>{const d=state.days[k],dt=span(d.on,d.off),bm=breakMins(d);
+    if(dt!=null){tot+=dt;work+=Math.max(0,dt-bm);n++;}if(dayStatus(d)==='done')done++;
+    return '<tr><td><b>'+NAMES[i].slice(0,3)+'</b> '+addDays(ws,i).getDate()+'</td><td>'+esc(d.reg||'-')+'</td><td class="n">'+(d.on||'-')+'</td><td class="n">'+(d.off||'-')+'</td><td class="n">'+(d.breaks.length?fmtMin(bm):'-')+'</td><td class="n">'+fmtDur(dt)+'</td><td>'+(d.sig?'Yes':(d.on?'<b style="color:var(--red)">No</b>':'-'))+'</td></tr>';}).join('');
+  $('wkDays').textContent=n;$('wkDuty').textContent=fmtDur(tot);$('wkWork').textContent=fmtDur(work);
+  $('weekPill').textContent='w/c '+ukDate(ws)+' to '+ukDate(addDays(ws,6));
+  renderPast();
+}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2200);}
+
+/* ---------- events ---------- */
+$('days').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(guiding)stopVoice();sel=b.dataset.k;render();});
+$('fReg').addEventListener('input',e=>{day().reg=e.target.value.toUpperCase();save();renderWeek();});
+$('fReg').addEventListener('change',()=>commit());
+$('fPlace').addEventListener('input',e=>{day().place=e.target.value;save();});
+$('fPlace').addEventListener('change',()=>commit());
+$('fOn').addEventListener('change',e=>{day().on=e.target.value;commit();});
+$('fOff').addEventListener('change',e=>{day().off=e.target.value;commit();});
+$('fExc').addEventListener('input',e=>{state.exceptions=e.target.value;save();});
+$('breaks').addEventListener('change',e=>{const el=e.target;if(el.dataset.b==null)return;day().breaks[+el.dataset.b][el.dataset.f]=el.value;commit();});
+$('breaks').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;day().breaks.splice(+b.dataset.del,1);commit();});
+$('addBreak').addEventListener('click',()=>{day().breaks.push({s:'',e:''});commit();});
+$('quick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=day(),t=nowHM();
+  if(b.dataset.q==='on'){if(d.on&&!confirm('Replace on duty time '+d.on+' with '+t+'?'))return;if(!d.reg&&prevReg())d.reg=prevReg();if(!d.place&&prevPlace())d.place=prevPlace();d.on=t;toast('On duty '+t);}
+  if(b.dataset.q==='bs'){if(!d.on)d.on=t;d.breaks.push({s:t,e:''});toast('Break started '+t);}
+  if(b.dataset.q==='be'){const ob=openBreak(d);if(ob){ob.e=t;toast('Break ended '+t+' ('+span(ob.s,ob.e)+'min)');}}
+  if(b.dataset.q==='off'){if(d.off&&!confirm('Replace off duty time '+d.off+' with '+t+'?'))return;const ob=openBreak(d);if(ob)ob.e=t;d.off=t;toast('Off duty '+t);}
+  commit();});
+$('guideBtn').addEventListener('click',()=>{if(guiding)stopVoice();else guide();});
+$('cmdBtn').addEventListener('click',()=>{if(guiding)stopVoice();command();});
+$('vStop').addEventListener('click',stopVoice);
+$('tabDay').addEventListener('click',()=>{$('tabDay').classList.add('on');$('tabWeek').classList.remove('on');$('viewDay').classList.remove('hide');$('viewWeek').classList.add('hide');});
+$('tabWeek').addEventListener('click',()=>{if(guiding)stopVoice();$('tabWeek').classList.add('on');$('tabDay').classList.remove('on');$('viewWeek').classList.remove('hide');$('viewDay').classList.add('hide');renderWeek();});
+
+/* setup */
+function openSetup(){$('sName').value=state.driver;$('sWeek').value=state.weekStart;$('sSpeak').checked=!!state.speak;weekEndNote();$('setupModal').classList.add('open');}
+function weekEndNote(){const v=$('sWeek').value;if(!v)return;const m=mondayOf(parseIso(v));$('sWeekEnd').textContent='Week: '+ukDate(m)+' to '+ukDate(addDays(m,6));}
+$('sWeek').addEventListener('change',weekEndNote);
+$('setupBtn').addEventListener('click',openSetup);
+$('sCancel').addEventListener('click',()=>$('setupModal').classList.remove('open'));
+$('sSave').addEventListener('click',()=>{state.driver=$('sName').value.trim();if($('sWeek').value)state.weekStart=iso(mondayOf(parseIso($('sWeek').value)));state.speak=$('sSpeak').checked;commit();$('setupModal').classList.remove('open');toast('Saved');});
+
+/* signature pad */
+const cv=$('pad');let ctx,drawing=false,dirty=false;
+function openSig(){$('sigTitle').textContent='Sign for '+NAMES[KEYS.indexOf(sel)];$('sigModal').classList.add('open');
+  requestAnimationFrame(()=>{const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;cv.width=r.width*dpr;cv.height=r.height*dpr;ctx=cv.getContext('2d');ctx.scale(dpr,dpr);ctx.lineWidth=2.6;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#14171f';dirty=false;});}
+function pos(e){const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];}
+cv.addEventListener('pointerdown',e=>{drawing=true;dirty=true;cv.setPointerCapture(e.pointerId);const [x,y]=pos(e);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+.1,y+.1);ctx.stroke();});
+cv.addEventListener('pointermove',e=>{if(!drawing)return;const [x,y]=pos(e);ctx.lineTo(x,y);ctx.stroke();});
+['pointerup','pointercancel','pointerleave'].forEach(ev=>cv.addEventListener(ev,()=>drawing=false));
+$('sigBox').addEventListener('click',openSig);
+$('sigClear').addEventListener('click',()=>{ctx.clearRect(0,0,cv.width,cv.height);dirty=false;});
+$('sigCancel').addEventListener('click',()=>$('sigModal').classList.remove('open'));
+function smallSig(){ // keep signatures small so 8 weeks fit in phone storage
+  const w=320,h=Math.round(cv.height*w/cv.width),o=document.createElement('canvas');o.width=w;o.height=h;
+  o.getContext('2d').drawImage(cv,0,0,w,h);return o.toDataURL('image/png');
+}
+$('sigSave').addEventListener('click',()=>{day().sig=dirty?smallSig():'';commit();$('sigModal').classList.remove('open');toast(dirty?'Signed':'Signature removed');});
+
+/* week actions */
+function buildPrint(w){
+  w=w||state;
+  const ws=parseIso(w.weekStart);
+  const rows=KEYS.map((k,i)=>{const d=w.days[k];
+    const br=d.breaks.filter(b=>b.s).map(b=>b.s+'-'+(b.e||'')).join('<br>');
+    const bd=d.breaks.filter(b=>b.s&&b.e).map(b=>span(b.s,b.e)+'min').join('<br>');
+    return '<tr><td><b>'+NAMES[i].toUpperCase()+'</b><br>'+addDays(ws,i).toLocaleDateString('en-GB')+'</td><td>'+esc(d.reg)+'</td><td>'+esc(d.place)+'</td><td>'+d.on+'</td><td>'+d.off+'</td><td>'+br+'</td><td>'+bd+'</td><td>'+(d.sig?'<img src="'+d.sig+'">':'')+'</td></tr>';}).join('');
+  $('print').innerHTML='<h1>Driver Tech LogBook: GB Domestic Hours Regulations</h1>'+
+    '<div class="meta"><div><b>Driver\'s name:</b> '+esc(w.driver)+'</div><div><b>Week commencing:</b> '+ukDate(ws)+' &nbsp; <b>To week ending:</b> '+ukDate(addDays(ws,6))+'</div></div>'+
+    '<table><thead><tr><th>Day on which duty commenced</th><th>Registration of vehicle/s</th><th>Place where vehicle/s based</th><th>Time of going on duty*</th><th>Time going off duty*</th><th>Breaks</th><th>Break duration</th><th>Signature of driver</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+    '<div class="box"><b>Exceptions / Explanations:</b><br>'+esc(w.exceptions).replace(/\n/g,'<br>')+'</div>'+
+    '<div class="small">*Duty: if you work as a driver for a company, duty time is any working time. On and off duty is the time you started / ended in your company vehicle each day (this may be from your home address). If you are on call, complete your daily record after the on call activities have taken place.</div>'+
+    '<div class="small"><b>Drivers must submit the hours\' log book to their employer up to 7 days from the log book\'s completion. Employers must check and approve the log book, including their signature and job position, keep the log copy and return the original to the driver before their next duty.</b></div>'+
+    '<div class="checked"><div><b>Checked by</b><br><br>Print name:</div><div><br><br>Position:</div><div><br><br>Signature:</div></div>'+
+    '<div class="small">Produced from the voice trial version of the Medequip Driver Tech LogBook. &copy; GaryM 2026</div>';
+}
+let printWeek=null;
+function printPdf(w){printWeek=w||state;buildPrint(printWeek);setTimeout(()=>{window.print();},150);}
+$('printBtn').addEventListener('click',()=>{markSaved();renderWeek();printPdf(state);});
+window.addEventListener('beforeprint',()=>buildPrint(printWeek||state));
+window.addEventListener('afterprint',()=>{printWeek=null;});
+function summaryText(w){
+  w=w||state;
+  const ws=parseIso(w.weekStart);let s='Driver Tech LogBook\nDriver: '+(w.driver||'-')+'\nWeek: '+ukDate(ws)+' to '+ukDate(addDays(ws,6))+'\n\n';
+  KEYS.forEach((k,i)=>{const d=w.days[k];if(!d.on&&!d.off)return;const dt=span(d.on,d.off),bm=breakMins(d);
+    s+=NAMES[i]+': '+(d.reg||'-')+', '+(d.place||'-')+', on '+(d.on||'-')+', off '+(d.off||'-')+', breaks '+(d.breaks.filter(b=>b.s).map(b=>b.s+'-'+(b.e||'?')).join(' & ')||'none')+' ('+bm+'min), duty '+fmtDur(dt)+(d.sig?', signed':', NOT signed')+'\n';});
+  if(w.exceptions)s+='\nExceptions:\n'+w.exceptions+'\n';
+  return s;
+}
+async function shareWeek(w){const text=summaryText(w);
+  try{if(navigator.share){await navigator.share({title:'Driver Tech LogBook',text});return true;}}catch(e){if(e&&e.name==='AbortError')return false;}
+  try{await navigator.clipboard.writeText(text);toast('Summary copied');return true;}catch(e){toast('Could not share on this device');return false;}}
+$('shareBtn').addEventListener('click',async()=>{if(await shareWeek(state)){markSaved();renderWeek();}});
+$('pastList').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  const i=+(b.dataset.pdf!=null?b.dataset.pdf:b.dataset.share),w=state.history[i];if(!w)return;
+  if(b.dataset.pdf!=null){w.savedAt=new Date().toISOString();save();renderPast();printPdf(w);}
+  else if(await shareWeek(w)){w.savedAt=new Date().toISOString();save();renderPast();}});
+$('csvBtn').addEventListener('click',()=>{
+  const ws=parseIso(state.weekStart),q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+  const rows=[['Driver','Date','Day','Registration','Place based','On duty','Off duty','Breaks','Break minutes','Duty time','Signed']];
+  KEYS.forEach((k,i)=>{const d=state.days[k],dt=span(d.on,d.off);rows.push([state.driver,iso(addDays(ws,i)),NAMES[i],d.reg,d.place,d.on,d.off,d.breaks.filter(b=>b.s).map(b=>b.s+'-'+(b.e||'')).join('; '),breakMins(d),dt==null?'':fmtDur(dt),d.sig?'Yes':'No']);});
+  rows.push([]);rows.push(['Exceptions',state.exceptions]);
+  const blob=new Blob([rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Driver-Tech-LogBook-'+state.weekStart+'.csv';markSaved();renderWeek();document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);});
+$('newWeekBtn').addEventListener('click',()=>{
+  const next=iso(addDays(parseIso(state.weekStart),7)),cur=thisMonday(),ns=next>cur?next:cur;
+  const warnTxt=state.savedAt||!hasEntries(state)?'':'\n\nThis week has not been saved as a PDF yet. It will still be kept under Past weeks.';
+  if(!confirm('Start the week of '+ukDate(parseIso(ns))+'?\n\nThis week moves to Past weeks on this screen.'+warnTxt))return;
+  startNewWeek();toast('New week started');});
+
+/* new week check: runs on open and when the app comes back to the screen */
+function weekModal(){
+  const ws=ukDate(parseIso(state.weekStart));
+  $('wmText').textContent=state.savedAt?'You saved last week (w/c '+ws+'). Tap Start this week to begin a fresh sheet. Last week stays under Past weeks.':'Last week (w/c '+ws+') has not been saved yet. Save it as a PDF first, then start this week. Last week also stays under Past weeks.';
+  $('weekModal').classList.add('open');
+}
+function checkNewWeek(){
+  if(state.weekStart>=thisMonday())return;
+  if(!hasEntries(state)){state.weekStart=thisMonday();const diff=Math.round((new Date().setHours(12,0,0,0)-parseIso(state.weekStart))/864e5);sel=KEYS[Math.min(6,Math.max(0,diff))];commit();return;}
+  weekModal();
+}
+$('wmSave').addEventListener('click',()=>{markSaved();printPdf(state);setTimeout(()=>{if(state.weekStart<thisMonday())weekModal();},800);});
+$('wmStart').addEventListener('click',()=>{$('weekModal').classList.remove('open');startNewWeek();toast('New week started');});
+$('wmLater').addEventListener('click',()=>{$('weekModal').classList.remove('open');render();});
+$('oldBanner').addEventListener('click',weekModal);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('weekModal').classList.contains('open'))checkNewWeek();});
+
+render();
+if(!state.driver)setTimeout(openSetup,300);
+else checkNewWeek();
+
+// expose parsers for testing
+window.__lb={parseTime,parseBreak,parseReg,runCommand,getState:()=>state,checkNewWeek};
+})();
+</script>
+</body>
+</html>
