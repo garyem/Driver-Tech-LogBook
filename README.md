@@ -2,7 +2,7 @@
 
 A phone-friendly, voice-friendly version of the Medequip Drivers Log Book (GB Domestic Hours). Drivers can log their duty times, breaks and vehicle details by talking to their phone or with one tap, instead of filling in the paper sheet by hand.
 
-This is a **trial version**.
+This is a **trial version**. Current version: **v1.02** (shown at the bottom of the app).
 
 **Open the app:** https://garyem.github.io/Driver-Tech-LogBook/
 **Quick reference guide (PDF):** [Driver-Tech-LogBook-Quick-Reference.pdf](Driver-Tech-LogBook-Quick-Reference.pdf)
@@ -66,6 +66,16 @@ While using **Fill by voice** you can also say "keep", "skip", "back" or "stop".
 ## Hosting
 
 The app is served with GitHub Pages: **Settings > Pages > Deploy from a branch > main / (root)**. To update it, replace `index.html` and commit. Drivers get the new version next time they open the app, and their saved entries are kept.
+
+## Version history
+
+Versions go up by 0.01 for each update (v1.00, v1.01, v1.02 and so on). Each one is tagged in this repo.
+
+| Version | Date | What changed |
+| --- | --- | --- |
+| v1.02 | 6 Dec 2026 | Voice: "no" is recognised much more reliably (accepts common mishearings and checks the phone's 2nd and 3rd guesses). Tap buttons under each spoken question: Keep, Now, No, Skip and Stop. Fixed "none" not working for breaks, and "finished" stopping the whole flow. Version number shown in the app and on the printed sheet. |
+| v1.01 | 6 Dec 2026 | Quick reference guide PDF added, with a Help button in the app and a link in the footer. |
+| v1.00 | 6 Dec 2026 | First release: voice and one-tap entry, daily signatures, week view, Print / Save PDF, share summary, CSV download, new week reminder and past weeks. |
 
 ## Feedback
 

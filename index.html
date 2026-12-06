@@ -256,7 +256,7 @@
   </section>
 </main>
 
-<footer>Medequip Driver Tech LogBook: voice trial version<br><a href="Driver-Tech-LogBook-Quick-Reference.pdf" target="_blank" rel="noopener" style="color:inherit">Quick reference guide (PDF)</a><br>&copy; GaryM 2026<br><small style="font-size:11px;font-style:italic">GM Nov 2026</small></footer>
+<footer>Medequip Driver Tech LogBook: voice trial version <b>v1.02</b><br><a href="Driver-Tech-LogBook-Quick-Reference.pdf" target="_blank" rel="noopener" style="color:inherit">Quick reference guide (PDF)</a><br>&copy; GaryM 2026<br><small style="font-size:11px;font-style:italic">GM Nov 2026</small></footer>
 
 <!-- Setup modal -->
 <div class="modal" id="setupModal">
@@ -745,7 +745,7 @@ function buildPrint(w){
     '<div class="small">*Duty: if you work as a driver for a company, duty time is any working time. On and off duty is the time you started / ended in your company vehicle each day (this may be from your home address). If you are on call, complete your daily record after the on call activities have taken place.</div>'+
     '<div class="small"><b>Drivers must submit the hours\' log book to their employer up to 7 days from the log book\'s completion. Employers must check and approve the log book, including their signature and job position, keep the log copy and return the original to the driver before their next duty.</b></div>'+
     '<div class="checked"><div><b>Checked by</b><br><br>Print name:</div><div><br><br>Position:</div><div><br><br>Signature:</div></div>'+
-    '<div class="small">Produced from the voice trial version of the Medequip Driver Tech LogBook. &copy; GaryM 2026</div>';
+    '<div class="small">Produced from the voice trial version of the Medequip Driver Tech LogBook v1.02. &copy; GaryM 2026</div>';
 }
 let printWeek=null;
 function printPdf(w){printWeek=w||state;buildPrint(printWeek);setTimeout(()=>{window.print();},150);}
