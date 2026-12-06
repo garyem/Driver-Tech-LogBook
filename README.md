@@ -69,11 +69,11 @@ The app is served with GitHub Pages: **Settings > Pages > Deploy from a branch >
 
 ## Version history
 
-Versions go up by 0.01 for each update (v1.00, v1.01, v1.02 and so on). Each one is tagged in this repo.
+Versions go up by 0.01 for each update (v1.00, v1.01, v1.02 and so on). The version is shown at the bottom of the app, on the printed sheet, and on the quick reference guide, which always matches the app version it describes.
 
 | Version | Date | What changed |
 | --- | --- | --- |
-| v1.02 | 6 Dec 2026 | Voice: "no" is recognised much more reliably (accepts common mishearings and checks the phone's 2nd and 3rd guesses). Tap buttons under each spoken question: Keep, Now, No, Skip and Stop. Fixed "none" not working for breaks, and "finished" stopping the whole flow. Version number shown in the app and on the printed sheet. |
+| v1.02 | 6 Dec 2026 | Voice: "no" is recognised much more reliably (accepts common mishearings and checks the phone's 2nd and 3rd guesses). Tap buttons under each spoken question: Keep, Now, No, Skip and Stop. Fixed "none" not working for breaks, and "finished" stopping the whole flow. Version number shown in the app and on the printed sheet. Quick reference guide updated to show the tap buttons and the app version. |
 | v1.01 | 6 Dec 2026 | Quick reference guide PDF added, with a Help button in the app and a link in the footer. |
 | v1.00 | 6 Dec 2026 | First release: voice and one-tap entry, daily signatures, week view, Print / Save PDF, share summary, CSV download, new week reminder and past weeks. |
 
