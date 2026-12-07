@@ -53,6 +53,9 @@
   .vprompt{font-weight:700;font-size:17px}
   .vheard{font-size:15px;opacity:.9;margin-top:4px;font-style:italic;min-height:1.3em}
   .vhint{font-size:13px;opacity:.8;margin-top:8px}
+  .micnote{margin-top:10px;width:100%;border:2px solid var(--navy);background:#fff;color:var(--navy);border-radius:12px;padding:12px;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px}
+  .micnote svg{width:24px;height:24px;flex:none}
+  .micnote.live{background:#ffd6d3;border-color:var(--red);color:var(--red);animation:pulse 1.2s infinite}
   .vchips{display:none;flex-wrap:wrap;gap:8px;margin-top:10px}
   .vchips.on{display:flex}
   .vchips button{flex:1;min-width:70px;border:2px solid #fff;background:transparent;color:#fff;border-radius:12px;padding:12px 8px;font-weight:800;font-size:17px}
@@ -219,7 +222,8 @@
     <div class="card">
       <label class="f" for="fExc">Exceptions / explanations (whole week)</label>
       <textarea id="fExc" rows="3" placeholder="Vehicle change, unusual delay, late entry, correction..."></textarea>
-      <p class="note">Say "note" followed by what happened, and it gets added here.</p>
+      <button type="button" class="micnote" id="excMic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg><span>Tap and speak a note</span></button>
+      <p class="note">Tap the mic and say what happened. It is added with the day in front, like "Fri: Delayed by roadworks".</p>
     </div>
   </section>
 
@@ -241,12 +245,12 @@
     </div>
     <div class="card">
       <div class="btns">
-        <button class="btn" id="printBtn">Print / Save PDF</button>
+        <button class="btn" id="printBtn">Save PDF</button>
         <button class="btn" id="shareBtn">Share summary</button>
         <button class="btn sec" id="csvBtn">Download CSV</button>
         <button class="btn danger" id="newWeekBtn">Start new week</button>
       </div>
-      <p class="note">Print gives you the same layout as the paper sheet, ready for your manager to check, sign and return. Drivers must submit the log book within 7 days of completing it.</p>
+      <p class="note">Save PDF puts a copy of your sheet in your phone's Downloads, laid out like the paper sheet (landscape), ready for your manager to check, sign and return. Drivers must submit the log book within 7 days of completing it.</p>
     </div>
     <div class="card">
       <h2 style="margin:0 0 4px;font-size:19px">Past weeks</h2>
@@ -256,7 +260,7 @@
   </section>
 </main>
 
-<footer>Medequip Driver Tech LogBook: voice trial version <b>v1.02</b><br><a href="Driver-Tech-LogBook-Quick-Reference.pdf" target="_blank" rel="noopener" style="color:inherit">Quick reference guide (PDF)</a><br>&copy; GaryM 2026<br><small style="font-size:11px;font-style:italic">GM Nov 2026</small></footer>
+<footer>Medequip Driver Tech LogBook: voice trial version <b id="appVer"></b><br><a href="Driver-Tech-LogBook-Quick-Reference.pdf" target="_blank" rel="noopener" style="color:inherit">Quick reference guide (PDF)</a><br>&copy; GaryM 2026<br><small style="font-size:11px;font-style:italic">GM Nov 2026</small></footer>
 
 <!-- Setup modal -->
 <div class="modal" id="setupModal">
@@ -307,6 +311,7 @@
 "use strict";
 
 /* ---------- constants & state ---------- */
+const APP_VERSION='v1.03';
 const KEYS=['mon','tue','wed','thu','fri','sat','sun'];
 const NAMES=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 const STORE='medequipDriversLogbook_v1';
@@ -465,7 +470,8 @@ function speak(text){
     }catch(e){res();}
   });
 }
-function listen(){
+function listen(liveEl){
+  liveEl=liveEl||$('guideBtn');
   return new Promise(res=>{
     if(!SR||stopFlag)return res(null);
     lastAlts=[];
@@ -474,12 +480,12 @@ function listen(){
     const r=new SR();rec=r;
     r.lang='en-GB';r.interimResults=true;r.maxAlternatives=3;r.continuous=false;
     listenDone=w=>{forced=w;try{r.abort();}catch(e){}};
-    $('guideBtn').classList.add('live');
+    liveEl.classList.add('live');
     r.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const res_=e.results[i],x=res_[0].transcript;
       if(res_.isFinal){final+=x;lastAlts=[];for(let j=0;j<res_.length;j++)lastAlts.push(res_[j].transcript.trim());}else interim+=x;}
       if(!forced)$('vHeard').textContent='"'+(final||interim).trim()+'"';};
     r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){warn('Microphone is blocked. In Chrome tap the padlock or settings icon by the address bar and allow the microphone for this page.');stopFlag=true;}};
-    r.onend=()=>{$('guideBtn').classList.remove('live');rec=null;listenDone=null;if(!settled){settled=true;if(forced)lastAlts=[forced];res(forced||final.trim()||'');}};
+    r.onend=()=>{liveEl.classList.remove('live');rec=null;listenDone=null;if(!settled){settled=true;if(forced)lastAlts=[forced];res(forced||final.trim()||'');}};
     try{r.start();}catch(e){settled=true;res(null);}
   });
 }
@@ -701,6 +707,20 @@ $('quick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 $('guideBtn').addEventListener('click',()=>{if(guiding)stopVoice();else guide();});
 $('cmdBtn').addEventListener('click',()=>{if(guiding)stopVoice();command();});
 $('vStop').addEventListener('click',stopVoice);
+/* mic on the Exceptions box */
+let noting=false,noteCancelled=false;
+$('excMic').addEventListener('click',async()=>{
+  const b=$('excMic'),lbl=b.querySelector('span');
+  if(noting){noteCancelled=true;try{rec&&rec.abort();}catch(e){}return;}
+  if(!SR){toast('Voice not available here. Use the mic on your keyboard.');return;}
+  if(guiding)stopVoice();
+  stopFlag=false;noting=true;noteCancelled=false;lbl.textContent='Listening... tap to stop';
+  const h=await listen(b);
+  noting=false;lbl.textContent='Tap and speak a note';
+  if(noteCancelled)return;
+  const t=(h||'').replace(/^\s*(note|exception|explanation)[:,]?\s*/i,'').trim();
+  if(t){addNote(t);toast('Added to exceptions');}else toast("Didn't catch that. Tap the mic and try again.");
+});
 $('vChips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)tapAnswer(b.dataset.a);});
 $('tabDay').addEventListener('click',()=>{$('tabDay').classList.add('on');$('tabWeek').classList.remove('on');$('viewDay').classList.remove('hide');$('viewWeek').classList.add('hide');});
 $('tabWeek').addEventListener('click',()=>{if(guiding)stopVoice();$('tabWeek').classList.add('on');$('tabDay').classList.remove('on');$('viewWeek').classList.remove('hide');$('viewDay').classList.add('hide');renderWeek();});
@@ -745,11 +765,104 @@ function buildPrint(w){
     '<div class="small">*Duty: if you work as a driver for a company, duty time is any working time. On and off duty is the time you started / ended in your company vehicle each day (this may be from your home address). If you are on call, complete your daily record after the on call activities have taken place.</div>'+
     '<div class="small"><b>Drivers must submit the hours\' log book to their employer up to 7 days from the log book\'s completion. Employers must check and approve the log book, including their signature and job position, keep the log copy and return the original to the driver before their next duty.</b></div>'+
     '<div class="checked"><div><b>Checked by</b><br><br>Print name:</div><div><br><br>Position:</div><div><br><br>Signature:</div></div>'+
-    '<div class="small">Produced from the voice trial version of the Medequip Driver Tech LogBook v1.02. &copy; GaryM 2026</div>';
+    '<div class="small">Produced from the voice trial version of the Medequip Driver Tech LogBook '+APP_VERSION+'. &copy; GaryM 2026</div>';
 }
-let printWeek=null;
-function printPdf(w){printWeek=w||state;buildPrint(printWeek);setTimeout(()=>{window.print();},150);}
-$('printBtn').addEventListener('click',()=>{markSaved();renderWeek();printPdf(state);});
+/* ---------- PDF built on the phone: always A4 landscape, no print screen needed ---------- */
+const HW=[278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,761,556,0,222,556,333,1000,556,556,333,1000,667,333,1000,0,611,0,0,222,222,333,333,350,556,1000,333,1000,500,333,944,0,500,667,278,333,556,556,556,556,260,556,333,737,370,556,584,333,737,333,400,584,333,333,333,556,537,278,333,333,365,556,834,834,834,611,667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,556,556,556,556,556,556,556,584,611,556,556,556,556,500,556,500];
+const HBW=[278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584,761,556,0,278,556,500,1000,556,556,333,1000,667,333,1000,0,611,0,0,278,278,500,500,350,556,1000,333,1000,556,333,944,0,500,667,278,333,556,556,556,556,280,556,333,737,370,556,584,333,737,333,400,584,333,333,333,611,556,278,333,333,365,556,834,834,834,611,722,722,722,722,722,722,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,556,556,556,556,556,278,278,278,278,611,611,611,611,611,611,611,584,611,611,611,611,611,556,611,556];
+const PW=841.89, PH=595.28;
+const WINANSI={8364:128,8218:130,8222:132,8230:133,8216:145,8217:146,8220:147,8221:148,8226:149,8211:150,8212:151};
+function pdfEsc(s){let o='';for(const ch of String(s==null?'':s)){let c=ch.charCodeAt(0);if(c>255)c=WINANSI[c]||63;
+  if(c===40||c===41||c===92)o+='\\'+String.fromCharCode(c);else if(c<32||c>126)o+='\\'+c.toString(8).padStart(3,'0');else o+=String.fromCharCode(c);}return o;}
+function textW(s,size,bold){const T=bold?HBW:HW;let w=0;for(const ch of String(s)){let c=ch.charCodeAt(0);if(c>255)c=WINANSI[c]||63;w+=(c>=32&&c<256?T[c-32]:0)||556;}return w*size/1000;}
+function wrapText(s,size,bold,maxW){const out=[];String(s||'').split('\n').forEach(par=>{let line='';
+  par.split(/\s+/).filter(Boolean).forEach(word=>{const t=line?line+' '+word:word;
+    if(textW(t,size,bold)<=maxW){line=t;return;}
+    if(line)out.push(line);
+    while(textW(word,size,bold)>maxW){let k=word.length;while(k>1&&textW(word.slice(0,k),size,bold)>maxW)k--;out.push(word.slice(0,k));word=word.slice(k);}
+    line=word;});
+  out.push(line);});return out;}
+function sigToJpeg(dataUrl){return new Promise(res=>{if(!dataUrl)return res(null);const im=new Image();
+  im.onload=()=>{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext('2d');
+    x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0);
+    const b64=c.toDataURL('image/jpeg',0.9).split(',')[1],bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    res({bytes:u,w:c.width,h:c.height});};
+  im.onerror=()=>res(null);im.src=dataUrl;});}
+async function makePdf(w){
+  w=w||state;const ws=parseIso(w.weekStart),ops=[],imgs=[];
+  const n=v=>(+v).toFixed(2);
+  const text=(x,y,s,size,bold)=>ops.push('BT /'+(bold?'F2':'F1')+' '+size+' Tf '+n(x)+' '+n(PH-y)+' Td ('+pdfEsc(s)+') Tj ET');
+  const box=(x,y,wd,ht,fill)=>ops.push((fill?fill+' g '+n(x)+' '+n(PH-y-ht)+' '+n(wd)+' '+n(ht)+' re f 0 g ':'')+n(x)+' '+n(PH-y-ht)+' '+n(wd)+' '+n(ht)+' re S');
+  ops.push('0 G 0.8 w 0 g');
+  const M=28,R=PW-M;
+  text(M,44,'Driver Tech LogBook: GB Domestic Hours Regulations',15,true);
+  text(M,64,"Driver's name:",10,true);text(M+textW("Driver's name: ",10,true),64,w.driver||'',10,false);
+  const wk='Week commencing: '+ukDate(ws)+'     To week ending: '+ukDate(addDays(ws,6));
+  text(R-textW(wk,10,false),64,wk,10,false);
+  const cols=[['Day on which duty commenced',92],['Registration of vehicle/s',96],['Place where vehicle/s based',128],['Time of going on duty*',70],['Time going off duty*',70],['Breaks',108],['Break duration',74],['Signature of driver',148]];
+  let x=M,T=76;const HH=30,RH=40;
+  cols.forEach(([h,cw])=>{box(x,T,cw,HH,'0.92');const ls=wrapText(h,8,true,cw-8);let by=T+(HH-ls.length*9.5)/2+7.5;ls.forEach(l=>{text(x+4,by,l,8,true);by+=9.5;});x+=cw;});
+  for(let i=0;i<7;i++){
+    const d=w.days[KEYS[i]],top=T+HH+i*RH;x=M;
+    const brs=d.breaks.filter(b=>b.s);
+    let brL=brs.map(b=>b.s+' - '+(b.e||'')),durL=brs.filter(b=>b.e).map(b=>span(b.s,b.e)+' min');
+    if(brL.length>3)brL=wrapText(brL.join(', '),8.5,false,cols[5][1]-8);
+    if(durL.length>3)durL=wrapText(durL.join(', '),8.5,false,cols[6][1]-8);
+    const cells=[[[NAMES[i].toUpperCase(),true],[addDays(ws,i).toLocaleDateString('en-GB'),false]],
+      wrapText(d.reg,9,false,cols[1][1]-8).map(l=>[l,false]),
+      wrapText(d.place,9,false,cols[2][1]-8).map(l=>[l,false]),
+      [[d.on,false]],[[d.off,false]],brL.map(l=>[l,false]),durL.map(l=>[l,false]),[]];
+    for(let c=0;c<cols.length;c++){
+      const cw=cols[c][1];box(x,top,cw,RH);
+      const lines=cells[c].slice(0,3),size=c>=5?8.5:9;let by=top+13;
+      lines.forEach(([l,b])=>{text(x+4,by,l,size,b);by+=10.5;});
+      x+=cw;}
+    if(d.sig){const im=await sigToJpeg(d.sig);if(im){const sx=M+cols.slice(0,7).reduce((a,c)=>a+c[1],0),bw=cols[7][1]-8,bh=RH-6,k=Math.min(bw/im.w,bh/im.h),iw=im.w*k,ih=im.h*k;
+      const name='Im'+(imgs.length+1);imgs.push(Object.assign({name},im));
+      ops.push('q '+n(iw)+' 0 0 '+n(ih)+' '+n(sx+4+(bw-iw)/2)+' '+n(PH-(top+3)-ih-(bh-ih)/2)+' cm /'+name+' Do Q');}}
+  }
+  let y=T+HH+7*RH+8;
+  let ex=wrapText(w.exceptions||'',9,false,R-M-8);if(ex.length===1&&!ex[0])ex=[];
+  if(ex.length>5){ex=ex.slice(0,5);ex[4]+=' ... (more in the app)';}
+  const exH=20+Math.max(1,ex.length)*11;box(M,y,R-M,exH);
+  text(M+4,y+12,'Exceptions / Explanations:',9,true);ex.forEach((l,i)=>text(M+4,y+24+i*11,l,9,false));
+  y+=exH+11;
+  wrapText('*Duty: if you work as a driver for a company, duty time is any working time. On and off duty is the time you started / ended in your company vehicle each day (this may be from your home address). If you are on call, complete your daily record after the on call activities have taken place.',7.5,false,R-M).forEach(l=>{text(M,y,l,7.5,false);y+=9;});
+  y+=2;
+  wrapText("Drivers must submit the hours' log book to their employer up to 7 days from the log book's completion. Employers must check and approve the log book, including their signature and job position, keep the log copy and return the original to the driver before their next duty.",7.5,true,R-M).forEach(l=>{text(M,y,l,7.5,true);y+=9;});
+  y+=3;const CH=42,third=(R-M)/3;box(M,y,R-M,CH);
+  text(M+5,y+12,'Checked by',9.5,true);['Print name:','Position:','Signature:'].forEach((l,i)=>text(M+5+i*third,y+CH-8,l,9.5,false));
+  text(M,PH-14,'Produced from the voice trial version of the Medequip Driver Tech LogBook '+APP_VERSION+'.  © GaryM 2026',7,false);
+  // assemble the file
+  const enc=new TextEncoder(),parts=[],offs=[];let len=0;
+  const put=p=>{const b=typeof p==='string'?enc.encode(p):p;parts.push(b);len+=b.length;};
+  const obj=(id,body)=>{offs[id]=len;put(id+' 0 obj\n');if(Array.isArray(body))body.forEach(put);else put(body);put('\nendobj\n');};
+  put('%PDF-1.4\n%\xe2\xe3\xcf\xd3\n'.replace(/[\u0080-ÿ]/g,'A'));
+  const content=ops.join('\n'),xo=imgs.map((im,i)=>'/'+im.name+' '+(7+i)+' 0 R').join(' ');
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+PW+' '+PH+'] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >>'+(xo?' /XObject << '+xo+' >>':'')+' >> >>');
+  obj(4,'<< /Length '+enc.encode(content).length+' >>\nstream\n'+content+'\nendstream');
+  obj(5,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+  obj(6,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  imgs.forEach((im,i)=>obj(7+i,['<< /Type /XObject /Subtype /Image /Width '+im.w+' /Height '+im.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+im.bytes.length+' >>\nstream\n',im.bytes,'\nendstream']));
+  const count=7+imgs.length,xref=len;
+  let xr='xref\n0 '+count+'\n0000000000 65535 f \n';for(let i=1;i<count;i++)xr+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+  put(xr+'trailer\n<< /Size '+count+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');
+  return new Blob(parts,{type:'application/pdf'});
+}
+function pdfName(w){return 'Driver-Tech-LogBook-'+(w.driver?w.driver.replace(/[^A-Za-z0-9]+/g,'-')+'-':'')+w.weekStart+'.pdf';}
+async function savePdf(w){
+  w=w||state;
+  try{
+    const blob=await makePdf(w);window.__lastPdf=blob;
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=pdfName(w);
+    document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);
+    toast('PDF saved to your Downloads');return true;
+  }catch(e){console.error(e);toast('Sorry, the PDF could not be made');return false;}
+}
+let printWeek=null; // the browser's own Print menu still gets the paper layout
+$('printBtn').addEventListener('click',async()=>{if(await savePdf(state)){markSaved();renderWeek();}});
 window.addEventListener('beforeprint',()=>buildPrint(printWeek||state));
 window.addEventListener('afterprint',()=>{printWeek=null;});
 function summaryText(w){
@@ -766,7 +879,7 @@ async function shareWeek(w){const text=summaryText(w);
 $('shareBtn').addEventListener('click',async()=>{if(await shareWeek(state)){markSaved();renderWeek();}});
 $('pastList').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   const i=+(b.dataset.pdf!=null?b.dataset.pdf:b.dataset.share),w=state.history[i];if(!w)return;
-  if(b.dataset.pdf!=null){w.savedAt=new Date().toISOString();save();renderPast();printPdf(w);}
+  if(b.dataset.pdf!=null){if(await savePdf(w)){w.savedAt=new Date().toISOString();save();renderPast();}}
   else if(await shareWeek(w)){w.savedAt=new Date().toISOString();save();renderPast();}});
 $('csvBtn').addEventListener('click',()=>{
   const ws=parseIso(state.weekStart),q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
@@ -792,12 +905,13 @@ function checkNewWeek(){
   if(!hasEntries(state)){state.weekStart=thisMonday();const diff=Math.round((new Date().setHours(12,0,0,0)-parseIso(state.weekStart))/864e5);sel=KEYS[Math.min(6,Math.max(0,diff))];commit();return;}
   weekModal();
 }
-$('wmSave').addEventListener('click',()=>{markSaved();printPdf(state);setTimeout(()=>{if(state.weekStart<thisMonday())weekModal();},800);});
+$('wmSave').addEventListener('click',async()=>{if(await savePdf(state)){markSaved();if(state.weekStart<thisMonday())weekModal();}});
 $('wmStart').addEventListener('click',()=>{$('weekModal').classList.remove('open');startNewWeek();toast('New week started');});
 $('wmLater').addEventListener('click',()=>{$('weekModal').classList.remove('open');render();});
 $('oldBanner').addEventListener('click',weekModal);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('weekModal').classList.contains('open'))checkNewWeek();});
 
+$('appVer').textContent=APP_VERSION;
 render();
 if(!state.driver)setTimeout(openSetup,300);
 else checkNewWeek();

@@ -2,7 +2,7 @@
 
 A phone-friendly, voice-friendly version of the Medequip Drivers Log Book (GB Domestic Hours). Drivers can log their duty times, breaks and vehicle details by talking to their phone or with one tap, instead of filling in the paper sheet by hand.
 
-This is a **trial version**. Current version: **v1.02** (shown at the bottom of the app).
+This is a **trial version**. Current version: **v1.03** (shown at the bottom of the app).
 
 **Open the app:** https://garyem.github.io/Driver-Tech-LogBook/
 **Quick reference guide (PDF):** [Driver-Tech-LogBook-Quick-Reference.pdf](Driver-Tech-LogBook-Quick-Reference.pdf)
@@ -14,7 +14,8 @@ This is a **trial version**. Current version: **v1.02** (shown at the bottom of 
 - **One-tap buttons.** On duty, Start break, End break and Off duty stamp the current time.
 - **Works out the totals.** Break time, duty time and duty less breaks, for each day and the whole week.
 - **Finger signature** for each day.
-- **Print / Save PDF** in the same layout as the paper sheet, with space for the manager to check and sign.
+- **Save PDF** straight to the phone's Downloads: an A4 landscape copy laid out like the paper sheet, with space for the manager to check and sign.
+- **Exceptions / Explanations** box with its own mic button: tap it and say what happened.
 - **Share summary** by WhatsApp, email or Teams, and **CSV download** for the office.
 - **New week reminder.** When a new week starts, the app asks the driver to save last week before starting a fresh sheet.
 - **Past weeks.** The last 8 weeks stay on the phone so any of them can be saved or sent again.
@@ -31,7 +32,7 @@ This is a **trial version**. Current version: **v1.02** (shown at the bottom of 
 
 1. Tap **Week**.
 2. Check every day says **Yes** under Signed.
-3. Tap **Print / Save PDF** and choose **Save as PDF**.
+3. Tap **Save PDF**. It goes to your phone's **Downloads**.
 4. Send the PDF to your manager within 7 days.
 5. Tap **Start new week**.
 
@@ -45,7 +46,7 @@ This is a **trial version**. Current version: **v1.02** (shown at the bottom of 
 | "off duty half past four" | Sets your off duty time |
 | "reg A B 1 2 C D E" | Sets the vehicle registration |
 | "based at Rotherham" | Sets where the vehicle is based |
-| "note delayed by roadworks" | Adds a line to Exceptions / Explanations |
+| "note delayed by roadworks" | Adds a line to Exceptions / Explanations (or tap the mic on that box) |
 
 While using **Fill by voice** you can also say "keep", "skip", "back" or "stop".
 
@@ -73,6 +74,7 @@ Versions go up by 0.01 for each update (v1.00, v1.01, v1.02 and so on). The vers
 
 | Version | Date | What changed |
 | --- | --- | --- |
+| v1.03 | 7 Dec 2026 | Save PDF now builds the PDF inside the app, always A4 landscape like the paper sheet, and saves it straight to Downloads (no print screen). Mic button on the Exceptions / Explanations box. Quick reference guide checked against every app function and updated: Save PDF, Exceptions mic, Help and Download CSV. |
 | v1.02 | 6 Dec 2026 | Voice: "no" is recognised much more reliably (accepts common mishearings and checks the phone's 2nd and 3rd guesses). Tap buttons under each spoken question: Keep, Now, No, Skip and Stop. Fixed "none" not working for breaks, and "finished" stopping the whole flow. Version number shown in the app and on the printed sheet. Quick reference guide updated to show the tap buttons and the app version. |
 | v1.01 | 6 Dec 2026 | Quick reference guide PDF added, with a Help button in the app and a link in the footer. |
 | v1.00 | 6 Dec 2026 | First release: voice and one-tap entry, daily signatures, week view, Print / Save PDF, share summary, CSV download, new week reminder and past weeks. |
